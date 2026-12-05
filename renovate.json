@@ -1,0 +1,14 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended"],
+  "schedule": ["before 6am on monday"],
+  "ignorePaths": ["requirements_test_min.txt"],
+  "packageRules": [
+    {
+      "description": "The Python versions follow Home Assistant's and are changed with the CI matrix and the venvs, by hand",
+      "matchManagers": ["mise"],
+      "matchDepNames": ["python"],
+      "enabled": false
+    }
+  ]
+}

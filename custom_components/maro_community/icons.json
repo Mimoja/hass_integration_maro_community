@@ -1,0 +1,50 @@
+{
+  "entity": {
+    "button": {
+      "reload_profiles": {
+        "default": "mdi:refresh"
+      }
+    },
+    "select": {
+      "roaster": {
+        "default": "mdi:store"
+      },
+      "coffee": {
+        "default": "mdi:seed-outline"
+      },
+      "profile": {
+        "default": "mdi:coffee-outline"
+      }
+    },
+    "sensor": {
+      "status": {
+        "default": "mdi:coffee-maker",
+        "state": {
+          "sleeping": "mdi:sleep",
+          "starting": "mdi:restart",
+          "idle": "mdi:coffee-maker-check",
+          "circulating": "mdi:sync",
+          "brewing": "mdi:coffee",
+          "cleaning": "mdi:spray-bottle",
+          "hotwater": "mdi:water-boiler",
+          "steaming": "mdi:kettle-steam",
+          "cooling": "mdi:snowflake",
+          "flushing": "mdi:water-sync",
+          "water_empty": "mdi:water-off",
+          "water_full": "mdi:water-check",
+          "preheating": "mdi:fire",
+          "preheated": "mdi:thermometer-check",
+          "panic": "mdi:alert-octagon",
+          "shutting_down": "mdi:power",
+          "service": "mdi:wrench",
+          "offline": "mdi:power-plug-off"
+        }
+      }
+    },
+    "switch": {
+      "power": {
+        "default": "mdi:heat-wave"
+      }
+    }
+  }
+}

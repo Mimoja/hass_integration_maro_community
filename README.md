@@ -1,0 +1,257 @@
+# MARO Community for Home Assistant
+
+> [!WARNING]
+> **Unofficial community project, use at your own risk.**
+>
+> This integration is **not affiliated with, endorsed, supported or maintained by MARO**.
+> Please do not contact MARO's support about it; open an [issue here](https://github.com/Zaunei/hass_integration_maro_community/issues) instead.
+>
+> It remotely controls the heating of the machine and changes its brew profile.
+> It is provided "as is", without warranty of any kind.
+> The authors are not liable for any damage to your machine, your home or anything else.
+>
+> "MARO" and "Model 1" are trademarks of their respective owners and are used only to describe what this integration works with.
+
+Community Home Assistant integration for **MARO** espresso machines (**Model 1**).
+It uses the machine's local REST API, with no cloud involved, and verifies the machine's TLS certificate on every connection.
+
+The integration uses the domain `maro_community`, so it can run alongside a possible official integration.
+You can add several machines; each one becomes its own device.
+
+## Features
+
+| Entity | Type | What it does |
+| --- | --- | --- |
+| Status | Sensor | What the machine is doing: sleeping, idle, preheating, preheated, brewing, steaming, water tank empty, …, or offline. |
+| Heating | Switch | On wakes the machine and preheats it for the selected profile, off sends it to sleep. Off while the machine is offline. |
+| Roaster | Select | Narrows the coffees below to the ones of this roaster. |
+| Coffee | Select | Narrows the profiles below to the ones of this coffee. |
+| Brew profile | Select | The profile the next shot brews with. Attributes show its coffee, roaster and mode. |
+| Reload profiles | Button | Reloads the brew profiles from the machine. |
+
+The three selects work together: **Roaster** lists all roasters, **Coffee** only the coffees of the selected roaster, and **Brew profile** only the profiles of the selected coffee.
+Only picking a brew profile talks to the machine.
+Picking a roaster selects its first coffee, and the brew profile stays empty until you pick one.
+They follow the active profile whenever it changes, whether from Home Assistant or on the machine's touchscreen.
+
+The machine refuses heating and profile changes while it is busy, e.g. while brewing or steaming.
+Home Assistant then shows *"The machine is busy"*.
+Try again once the machine is done.
+
+## Installation
+
+You can install the integration with the Marketplace (formerly HACS), which also tells you about updates, or manually.
+
+### Option A: Marketplace (formerly HACS)
+
+[![Open your Home Assistant instance and open this repository in the Marketplace.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Zaunei&repository=hass_integration_maro_community&category=integration)
+
+1. Click the button above.
+   Or open the Marketplace, choose *⋮ → Custom repositories*, and add `https://github.com/Zaunei/hass_integration_maro_community` with the type *Integration*.
+2. Download **MARO Community**.
+3. Restart Home Assistant: *Settings → System → ⏻ → Restart Home Assistant*.
+
+### Option B: Manually, without the Marketplace
+
+The integration is a single folder, `custom_components/maro_community`.
+It must end up in the `custom_components` folder inside your Home Assistant configuration folder: the folder that contains `configuration.yaml`.
+Where that is depends on how you run Home Assistant:
+
+| Installation | Configuration folder |
+| --- | --- |
+| Home Assistant OS / Supervised | `/config` (shown as `/homeassistant` in some add-ons) |
+| Home Assistant Container (Docker) | The host folder you mounted to `/config` |
+| Home Assistant Core (Python venv) | Usually `~/.homeassistant` |
+
+When you are done, it must look like this:
+
+```text
+config/
+├── configuration.yaml
+└── custom_components/
+    └── maro_community/
+        ├── __init__.py
+        ├── manifest.json
+        ├── brand/
+        ├── translations/
+        └── …
+```
+
+#### Downloading on Home Assistant itself (SSH, the *Terminal & SSH* add-on, or on the Docker host)
+
+```bash
+cd /config    # your configuration folder, see the table above
+curl -fsSL https://github.com/Zaunei/hass_integration_maro_community/archive/refs/heads/main.tar.gz \
+  | tar -xz -C /tmp
+mkdir -p custom_components
+rm -rf custom_components/maro_community
+cp -r /tmp/hass_integration_maro_community-main/custom_components/maro_community custom_components/
+rm -rf /tmp/hass_integration_maro_community-main
+```
+
+To install a specific release instead of the latest code, replace `refs/heads/main` with `refs/tags/<version>`, e.g. `refs/tags/v0.1.0`.
+The extracted folder is then called `hass_integration_maro_community-<version without the v>`, e.g. `hass_integration_maro_community-0.1.0`.
+
+#### From your computer with `scp`
+
+Use this method to copy the integration from your computer to Home Assistant over SSH.
+
+**1. Get the code onto your computer**, with Git or by downloading and unpacking the ZIP from GitHub, and open a terminal in it:
+
+```bash
+git clone https://github.com/Zaunei/hass_integration_maro_community.git
+cd hass_integration_maro_community
+```
+
+**2. Make sure you can log in to Home Assistant with SSH.**
+
+- **Home Assistant OS / Supervised:** install the *Terminal & SSH* add-on, or the community add-on *Advanced SSH & Web Terminal*.
+  - In its configuration, add your public key under `authorized_keys`, or set a password.
+  - For *Terminal & SSH*, also enter a port under *Network*, e.g. `22`.
+  - Start the add-on. The user is `root`.
+- **Container / Core:** log in to the machine running Home Assistant as usual.
+  In the commands below, replace `root@homeassistant.local` with your user and host, and `/config` with your configuration folder.
+
+**3. Copy the integration.** Replace `homeassistant.local` with the address of your Home Assistant and `22` with the SSH port:
+
+```bash
+ssh -p 22 root@homeassistant.local "mkdir -p /config/custom_components && rm -rf /config/custom_components/maro_community"
+scp -O -P 22 -r custom_components/maro_community root@homeassistant.local:/config/custom_components/
+```
+
+- The first command creates `custom_components` if needed.
+  It also removes an older copy, so no outdated files are left behind when you update.
+- Note the case of the port option: `ssh` uses `-p`, `scp` uses `-P`.
+- `-O` makes `scp` use the classic SCP protocol.
+  That is needed for *Advanced SSH & Web Terminal*, which has SFTP turned off by default.
+  Without `-O`, recent `scp` versions fail with `subsystem request failed`.
+  If your `scp` is older and reports `unknown option -- O`, leave `-O` out; it uses the classic protocol anyway.
+
+#### Without a terminal (Samba share, *File editor* or *Studio Code Server* add-on)
+
+1. On this repository's GitHub page, click *Code → Download ZIP*, or download a release, and unpack it on your computer.
+2. In your Home Assistant configuration folder, create a folder `custom_components` if it does not exist yet.
+3. Copy the folder `custom_components/maro_community` from the unpacked download into it.
+   Copy the folder as a whole, not only its contents, and keep its name `maro_community`.
+
+#### Then restart
+
+Restart Home Assistant: *Settings → System → ⏻ → Restart Home Assistant*.
+Reloading YAML is not enough.
+If **MARO Community** does not show up under *Add integration* afterwards, reload the page without the cache (Ctrl+Shift+R or Cmd+Shift+R).
+
+#### Updating and removing a manual installation
+
+- **Update:** Home Assistant does not tell you about new versions of a manual installation.
+  Watch this repository's releases on GitHub.
+  To update, replace the `maro_community` folder the same way and restart.
+  Your configuration is kept.
+- **Remove:** first delete the integration under *Settings → Devices & services*, then delete the `custom_components/maro_community` folder and restart.
+
+## Setup
+
+1. On the machine, open *SYSTEM DATA → SYSTEM INFO → API Token* and note the token.
+2. In Home Assistant, go to *Settings → Devices & services → Add integration → MARO Community*.
+3. Enter the machine's IP address.
+4. Home Assistant checks the machine's certificate.
+   If it is the certificate built into the integration, it asks for the token right away: enter it and you are done.
+   Otherwise it shows the certificate (subject, issuer, validity and SHA-256 fingerprint).
+5. To trust the certificate, enter the API token and submit.
+   Cancel if you do not want to trust it.
+
+To add another machine, repeat these steps with its address.
+The entities of the second machine get a `_2` suffix, e.g. `sensor.maro_model_1_status_2`.
+Rename the device to get nicer entity IDs.
+
+## Example Dashboard Card
+
+The device page sorts the entities alphabetically, so it lists *Brew profile* and *Coffee* before *Roaster*.
+An entities card shows them in the order you browse them.
+Add it with *Edit dashboard → Add card → Manual*, and adjust the entity IDs to your device name:
+
+```yaml
+type: entities
+title: Maro Model 1
+show_header_toggle: false
+entities:
+  - entity: sensor.maro_model_1_status
+  - entity: switch.maro_model_1_heating
+  - type: divider
+  - entity: select.maro_model_1_roaster
+  - entity: select.maro_model_1_coffee
+  - entity: select.maro_model_1_brew_profile
+  - entity: button.maro_model_1_reload_profiles
+```
+
+## Polling
+
+By default, the integration polls the machine like this:
+
+| What | Default | Entities |
+| --- | --- | --- |
+| Status | every 10 seconds | Status, Heating |
+| Brew profiles | every 60 seconds | Roaster, Coffee, Brew profile |
+
+- **Brew profiles** are polled less often, because they rarely change.
+- **Selecting a profile** in Home Assistant updates the list right away, because the machine answers with the updated profiles.
+- **After editing profiles** or picking one on the machine's touchscreen, press **Reload profiles** or call `homeassistant.update_entity` on one of the selects to see the change before the next poll.
+
+**When a poll fails:**
+
+- **The machine does not answer at all**, e.g. because it is switched off at the power switch: the entities keep their last state.
+  After 2 minutes without an answer, the status becomes **Offline**.
+  That is a normal state, not an error, so the entities stay available.
+  As soon as the machine answers again, the status follows it.
+- **The machine is switched off when Home Assistant starts**: the status is **Offline** right away.
+  The brew profile is unavailable until the machine answers for the first time.
+- **The machine answers, but with an error**: the entities keep their last state for 3 failed polls in a row.
+  Only if the next poll fails as well do they become unavailable.
+- **In both cases**, the brew profiles are not polled while the status poll fails.
+  They keep their last state, or stay unavailable if their last poll failed, and are fetched again right after the next successful status poll.
+  *Reload profiles* still asks the machine at any time.
+
+**Changing the intervals:** go to *Settings → Devices & services → MARO Community → ⚙ Configure*.
+Both intervals are in seconds and have no upper limit.
+`0` turns that poll off.
+Saving reloads the integration, so the changes apply right away, without restarting Home Assistant.
+
+## Changing the address or the token
+
+- **New IP address:** *Settings → Devices & services → MARO Community → ⋮ → Reconfigure*.
+  Leave the token empty to keep it.
+- **New token or certificate:** Home Assistant asks you to re-authenticate automatically.
+
+## Debug
+
+### Checking the machine's certificate manually
+
+Home Assistant fetches the certificate itself, so you normally don't need this.
+If you want to verify the fingerprint shown during setup independently, run this on a computer in the same network and compare the output:
+
+```bash
+openssl s_client -connect <ip>:443 -servername maro-api </dev/null 2>/dev/null \
+  | openssl x509 -noout -fingerprint -sha256
+```
+
+## Development
+
+```bash
+python3.14 -m venv .venv
+.venv/bin/pip install -r requirements_test.txt ruff
+.venv/bin/ruff check . && .venv/bin/ruff format --check .
+.venv/bin/pytest
+```
+
+Or with [mise](https://mise.jdx.dev): `mise run setup`, `mise run lint` and `mise run test`.
+
+The CI also runs the tests against the oldest supported Home Assistant, from `hacs.json`, with Python 3.13 and `requirements_test_min.txt`.
+Locally this is optional, e.g. before a release: `mise run setup-min` and `mise run test-min`.
+Renovate keeps `requirements_test.txt`, the GitHub Actions and the mise tools up to date; `requirements_test_min.txt` and the Python versions stay pinned on purpose.
+
+The tests run against a fake machine served over real TLS.
+It has a certificate for `maro-api`, signed by a CA it doesn't send, just like the real machine.
+This way they cover the certificate pinning end to end.
+
+## AI notice
+
+AI tools/ LLMs are used in the development process.

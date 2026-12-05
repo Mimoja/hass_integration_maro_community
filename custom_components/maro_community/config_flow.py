@@ -1,0 +1,335 @@
+"""Config flow for the MARO Community integration.
+
+The machine's certificate is fetched first. Unless it is the built-in one, it is
+shown to the user. Only after the user confirmed it, the API token is sent, over
+a connection that trusts nothing but that certificate.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+from contextlib import suppress
+from ipaddress import ip_address
+from typing import Any
+
+import voluptuous as vol
+
+from homeassistant.config_entries import (
+    SOURCE_REAUTH,
+    SOURCE_RECONFIGURE,
+    ConfigEntry,
+    ConfigFlow,
+    ConfigFlowResult,
+    OptionsFlowWithReload,
+)
+from homeassistant.const import CONF_HOST, CONF_TOKEN
+from homeassistant.core import callback
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.selector import (
+    NumberSelector,
+    NumberSelectorConfig,
+    NumberSelectorMode,
+    TextSelector,
+    TextSelectorConfig,
+    TextSelectorType,
+)
+
+from .api import MaroClient
+from .const import (
+    CONF_CERTIFICATE,
+    CONF_MODEL,
+    CONF_PROFILES_INTERVAL,
+    CONF_STATUS_INTERVAL,
+    DEFAULT_MODEL,
+    DEFAULT_PROFILES_INTERVAL,
+    DEFAULT_STATUS_INTERVAL,
+    DOMAIN,
+    LOGGER,
+    MANUFACTURER,
+    MODELS,
+)
+from .exceptions import (
+    MaroAuthError,
+    MaroCertificateError,
+    MaroConnectionError,
+    MaroError,
+)
+from .tls import (
+    async_fetch_certificate,
+    certificate_info,
+    create_ssl_context,
+    is_known_certificate,
+    validate_certificate,
+)
+
+HOST_SCHEMA = vol.Schema({vol.Required(CONF_HOST): str})
+TOKEN_SELECTOR = TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD))
+INTERVAL_SELECTOR = NumberSelector(
+    NumberSelectorConfig(
+        min=0, step=1, mode=NumberSelectorMode.BOX, unit_of_measurement="s"
+    )
+)
+OPTIONS_SCHEMA = vol.Schema(
+    {
+        vol.Required(CONF_STATUS_INTERVAL): INTERVAL_SELECTOR,
+        vol.Required(CONF_PROFILES_INTERVAL): INTERVAL_SELECTOR,
+    }
+)
+
+
+class MaroConfigFlow(ConfigFlow, domain=DOMAIN):
+    """Set up a MARO espresso machine."""
+
+    VERSION = 1
+
+    @staticmethod
+    @callback
+    def async_get_options_flow(config_entry: ConfigEntry) -> MaroOptionsFlow:
+        """Return the options flow."""
+        return MaroOptionsFlow()
+
+    def __init__(self) -> None:
+        """Initialize the flow."""
+        self._host: str | None = None
+        self._certificate: str | None = None
+
+    async def async_step_user(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Ask for the machine's address."""
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            host = _normalize_host(user_input[CONF_HOST])
+            self._async_abort_entries_match({CONF_HOST: host})
+            if not (errors := await self._async_fetch_certificate(host)):
+                return await self._async_step_trust()
+
+        return self._async_show_host_form("user", user_input, errors)
+
+    async def async_step_reconfigure(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Change the machine's address or trust a new certificate."""
+        entry = self._get_reconfigure_entry()
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            host = _normalize_host(user_input[CONF_HOST])
+            if host != entry.data[CONF_HOST]:
+                self._async_abort_entries_match({CONF_HOST: host})
+            if not (errors := await self._async_fetch_certificate(host)):
+                return await self._async_step_trust()
+
+        return self._async_show_host_form(
+            "reconfigure", user_input or entry.data, errors
+        )
+
+    async def async_step_reauth(
+        self, entry_data: Mapping[str, Any]
+    ) -> ConfigFlowResult:
+        """Start when the token or the certificate is no longer accepted."""
+        return await self.async_step_reauth_confirm()
+
+    async def async_step_reauth_confirm(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Explain the reauth, then fetch the machine's current certificate."""
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            host = self._get_reauth_entry().data[CONF_HOST]
+            if not (errors := await self._async_fetch_certificate(host)):
+                return await self._async_step_trust()
+
+        return self._async_show_reauth_form(errors)
+
+    def _async_show_host_form(
+        self, step_id: str, values: Mapping[str, Any] | None, errors: dict[str, str]
+    ) -> ConfigFlowResult:
+        return self.async_show_form(
+            step_id=step_id,
+            data_schema=self.add_suggested_values_to_schema(HOST_SCHEMA, values),
+            errors=errors,
+        )
+
+    def _async_show_reauth_form(self, errors: dict[str, str]) -> ConfigFlowResult:
+        return self.async_show_form(
+            step_id="reauth_confirm",
+            description_placeholders={
+                CONF_HOST: self._get_reauth_entry().data[CONF_HOST]
+            },
+            errors=errors,
+        )
+
+    def _async_show_start_form(self, errors: dict[str, str]) -> ConfigFlowResult:
+        """Go back to the first step, which fetches the certificate again."""
+        if self.source == SOURCE_REAUTH:
+            return self._async_show_reauth_form(errors)
+        step_id = "reconfigure" if self.source == SOURCE_RECONFIGURE else "user"
+        return self._async_show_host_form(step_id, {CONF_HOST: self._host}, errors)
+
+    async def _async_step_trust(self) -> ConfigFlowResult:
+        """Skip the confirmation of the built-in certificate."""
+        assert self._certificate is not None
+        if is_known_certificate(self._certificate):
+            return await self.async_step_token()
+        return await self.async_step_certificate()
+
+    async def async_step_token(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Ask for the API token; the machine presents the built-in certificate."""
+        return await self._async_step_credentials("token", user_input)
+
+    async def async_step_certificate(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Show the certificate to trust and ask for the API token."""
+        return await self._async_step_credentials("certificate", user_input)
+
+    async def _async_step_credentials(
+        self, step_id: str, user_input: dict[str, Any] | None
+    ) -> ConfigFlowResult:
+        assert self._host is not None
+        assert self._certificate is not None
+        errors: dict[str, str] = {}
+
+        previous = self._previous_entry_data()
+        # Reconfiguring may keep the token.
+        token_required = previous is None or self.source == SOURCE_REAUTH
+
+        if user_input is not None:
+            token = user_input.get(CONF_TOKEN) or ""
+            if not token and not token_required:
+                token = (previous or {}).get(CONF_TOKEN, "")
+            if not token:
+                errors = {"base": "invalid_auth"}
+            else:
+                errors = await self._async_validate(
+                    self._host, token, self._certificate
+                )
+            if errors.get("base") == "certificate_mismatch":
+                # Trusting the certificate shown would never work.
+                return self._async_show_start_form(errors)
+            if not errors:
+                data = {
+                    CONF_HOST: self._host,
+                    CONF_TOKEN: token,
+                    CONF_CERTIFICATE: self._certificate,
+                }
+                if self.source == SOURCE_REAUTH:
+                    return self.async_update_reload_and_abort(
+                        self._get_reauth_entry(), data_updates=data
+                    )
+                if self.source == SOURCE_RECONFIGURE:
+                    return self.async_update_reload_and_abort(
+                        self._get_reconfigure_entry(), data_updates=data
+                    )
+                return self.async_create_entry(
+                    title=f"{MANUFACTURER} {MODELS[DEFAULT_MODEL]}",
+                    data={**data, CONF_MODEL: DEFAULT_MODEL},
+                )
+        elif (
+            step_id == "certificate"
+            and previous is not None
+            and not _same_certificate(previous[CONF_CERTIFICATE], self._certificate)
+        ):
+            errors["base"] = "certificate_changed"
+
+        placeholders = {CONF_HOST: self._host}
+        if step_id == "certificate":
+            info = certificate_info(self._certificate)
+            placeholders |= {
+                "subject": info.subject,
+                "issuer": info.issuer,
+                "not_before": info.not_before.date().isoformat(),
+                "not_after": info.not_after.date().isoformat(),
+                "fingerprint": info.fingerprint,
+            }
+        token_key = vol.Required if token_required else vol.Optional
+        return self.async_show_form(
+            step_id=step_id,
+            data_schema=vol.Schema({token_key(CONF_TOKEN): TOKEN_SELECTOR}),
+            description_placeholders=placeholders,
+            errors=errors,
+        )
+
+    def _previous_entry_data(self) -> Mapping[str, Any] | None:
+        if self.source == SOURCE_REAUTH:
+            return self._get_reauth_entry().data
+        if self.source == SOURCE_RECONFIGURE:
+            return self._get_reconfigure_entry().data
+        return None
+
+    async def _async_fetch_certificate(self, host: str) -> dict[str, str]:
+        """Fetch and check the certificate the machine presents."""
+        try:
+            pem = await async_fetch_certificate(host)
+            validate_certificate(certificate_info(pem))
+        except MaroConnectionError as err:
+            LOGGER.debug("Cannot fetch the certificate of %s: %s", host, err)
+            return {"base": "cannot_connect"}
+        except MaroCertificateError as err:
+            LOGGER.warning("The certificate of %s is not usable: %s", host, err)
+            return {"base": "invalid_certificate"}
+
+        self._host = host
+        self._certificate = pem
+        return {}
+
+    async def _async_validate(
+        self, host: str, token: str, certificate: str
+    ) -> dict[str, str]:
+        """Check the token over a connection trusting only the certificate."""
+        ssl_context = await self.hass.async_add_executor_job(
+            create_ssl_context, certificate
+        )
+        client = MaroClient(
+            async_get_clientsession(self.hass), host, token, ssl_context
+        )
+        try:
+            await client.get_status()
+        except MaroAuthError:
+            return {CONF_TOKEN: "invalid_auth"}
+        except MaroCertificateError as err:
+            LOGGER.warning("The certificate of %s changed meanwhile: %s", host, err)
+            return {"base": "certificate_mismatch"}
+        except MaroError as err:
+            LOGGER.debug("Cannot connect to %s: %s", host, err)
+            return {"base": "cannot_connect"}
+        return {}
+
+
+class MaroOptionsFlow(OptionsFlowWithReload):
+    """Change the polling intervals; the entry reloads with them."""
+
+    async def async_step_init(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Ask for the polling intervals in seconds; 0 disables polling."""
+        if user_input is not None:
+            return self.async_create_entry(
+                data={key: int(value) for key, value in user_input.items()}
+            )
+
+        return self.async_show_form(
+            step_id="init",
+            data_schema=self.add_suggested_values_to_schema(
+                OPTIONS_SCHEMA,
+                {
+                    CONF_STATUS_INTERVAL: DEFAULT_STATUS_INTERVAL,
+                    CONF_PROFILES_INTERVAL: DEFAULT_PROFILES_INTERVAL,
+                    **self.config_entry.options,
+                },
+            ),
+        )
+
+
+def _normalize_host(host: str) -> str:
+    """Return the canonical form of an address, to find duplicates."""
+    host = host.strip()
+    with suppress(ValueError):
+        return str(ip_address(host.removeprefix("[").removesuffix("]")))
+    return host.lower()
+
+
+def _same_certificate(first: str, second: str) -> bool:
+    return certificate_info(first).fingerprint == certificate_info(second).fingerprint

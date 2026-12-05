@@ -1,0 +1,52 @@
+# Toolchain and task shortcuts for local development.
+# Mirrors .github/workflows/validate.yml:
+#   latest/lint: Python 3.14 + requirements_test.txt
+#   minimum:     Python 3.13 + requirements_test_min.txt
+
+[tools]
+# The first version provides `python` (and the default .venv interpreter);
+# 3.13 stays available as `python3.13` for the minimum-support checks.
+python = ["3.14", "3.13"]
+ruff = "0.17.6"
+uv = "0.13.13"
+
+[env]
+# Creates .venv on first use and puts it first on PATH (in activated shells,
+# `mise exec`, and tasks). uv_create_args seeds pip into uv-created venvs;
+# venvs created by `python -m venv` include pip anyway.
+_.python.venv = { path = ".venv", create = true, python = "3.14", uv_create_args = ["--seed"] }
+
+[tasks.setup]
+description = "Create .venv (Python 3.14) and install test dependencies, like the 'latest' CI job"
+run = "uv pip install -r requirements_test.txt"
+
+# Optional locally: CI runs it on every push. Worth running before a release or
+# when using a Home Assistant API that may be newer than the minimum version.
+[tasks.setup-min]
+description = "Create .venv-min (Python 3.13) and install the minimum supported test dependencies"
+run = [
+  "test -d .venv-min || uv venv --python 3.13 .venv-min",
+  "uv pip install --python .venv-min -r requirements_test_min.txt",
+]
+
+[tasks.lint]
+description = "Check formatting and linting (same checks as CI)"
+run = [
+  "ruff format --check .",
+  "ruff check .",
+]
+
+[tasks.format]
+description = "Auto-fix formatting and lint issues"
+run = [
+  "ruff format .",
+  "ruff check --fix .",
+]
+
+[tasks.test]
+description = "Run the test suite in .venv (Python 3.14)"
+run = "pytest"
+
+[tasks.test-min]
+description = "Run the test suite in .venv-min (minimum supported HA)"
+run = ".venv-min/bin/python -m pytest"

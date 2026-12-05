@@ -1,0 +1,177 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Mit deiner MARO-Espressomaschine verbinden",
+        "description": "Gib die IP-Adresse deiner Espressomaschine ein.",
+        "data": {
+          "host": "Host"
+        },
+        "data_description": {
+          "host": "Die IP-Adresse der Maschine in deinem Netzwerk, z. B. 192.168.1.50."
+        }
+      },
+      "reconfigure": {
+        "title": "Deine MARO-Espressomaschine neu konfigurieren",
+        "description": "Ändere die Adresse der Maschine.",
+        "data": {
+          "host": "Host"
+        },
+        "data_description": {
+          "host": "Die IP-Adresse der Maschine in deinem Netzwerk, z. B. 192.168.1.50."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Erneut mit deiner MARO-Espressomaschine verbinden",
+        "description": "Die Maschine unter {host} hat den API-Token abgelehnt oder ein neues Zertifikat vorgelegt. Stelle sicher, dass die Maschine erreichbar ist, und sende das Formular ab, um dich erneut zu authentifizieren."
+      },
+      "token": {
+        "title": "API-Token eingeben",
+        "description": "Die Maschine unter {host} ist erreichbar.\n\nGib den API-Token aus *SYSTEM EINSTELLUNGEN → SYSTEM INFO → API-Token* der Maschine ein.",
+        "data": {
+          "token": "API-Token"
+        },
+        "data_description": {
+          "token": "Aus SYSTEM EINSTELLUNGEN → SYSTEM INFO → API-Token der Maschine. Beim Neukonfigurieren kannst du das Feld leer lassen, um den bisherigen Token zu behalten."
+        }
+      },
+      "certificate": {
+        "title": "Dem Zertifikat der Maschine vertrauen",
+        "description": "Die Maschine unter {host} legt dieses Zertifikat vor:\n\n- **Inhaber:** {subject}\n- **Aussteller:** {issuer}\n- **Gültig:** {not_before} bis {not_after}\n- **SHA-256-Fingerabdruck:** `{fingerprint}`\n\nHome Assistant vertraut für diese Maschine ausschließlich diesem Zertifikat.\n\nGib den API-Token aus *SYSTEM EINSTELLUNGEN → SYSTEM INFO → API-Token* der Maschine ein, um das Zertifikat zu bestätigen und fortzufahren. Der Token wird erst gesendet, nachdem du das Zertifikat bestätigt hast.",
+        "data": {
+          "token": "API-Token"
+        },
+        "data_description": {
+          "token": "Aus SYSTEM EINSTELLUNGEN → SYSTEM INFO → API-Token der Maschine. Beim Neukonfigurieren leer lassen, um den bisherigen Token zu behalten."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Verbindung zur Maschine fehlgeschlagen. Prüfe die Adresse und ob sie eingeschaltet ist.",
+      "invalid_auth": "Die Maschine hat den API-Token abgelehnt.",
+      "invalid_certificate": "Das Zertifikat der Maschine ist nicht für maro-api ausgestellt oder abgelaufen.",
+      "certificate_mismatch": "Die Maschine hat ein anderes Zertifikat als das angezeigte vorgelegt. Sende das Formular erneut ab, um das neue abzurufen und zu prüfen.",
+      "certificate_changed": "Dieses Zertifikat unterscheidet sich vom bisher vertrauten. Fahre nur fort, wenn du das erwartest, z. B. nach einem Firmware-Update oder einem Zurücksetzen der Maschine."
+    },
+    "abort": {
+      "already_configured": "Diese Maschine ist bereits eingerichtet.",
+      "reauth_successful": "Erfolgreich neu verbunden.",
+      "reconfigure_successful": "Erfolgreich neu konfiguriert."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Abfrage",
+        "description": "Wie oft Home Assistant die Maschine abfragt, in Sekunden. 0 schaltet die Abfrage ab.\n\nEigene Heizungs- und Profiländerungen erscheinen immer sofort. Ohne Abfrage aktualisiert sich der Status nur über `homeassistant.update_entity`, die Profile nur über die Taste *Profile neu laden* oder `homeassistant.update_entity`.",
+        "data": {
+          "status_interval": "Status-Intervall",
+          "profiles_interval": "Profil-Intervall"
+        },
+        "data_description": {
+          "status_interval": "Status und Heizung. Standard: 10 Sekunden.",
+          "profiles_interval": "Die Brühprofile. Standard: 60 Sekunden. Mit 0 werden sie nur auf Wunsch neu geladen."
+        }
+      }
+    }
+  },
+  "entity": {
+    "button": {
+      "reload_profiles": {
+        "name": "Profile neu laden"
+      }
+    },
+    "select": {
+      "roaster": {
+        "name": "Rösterei"
+      },
+      "coffee": {
+        "name": "Kaffee"
+      },
+      "profile": {
+        "name": "Brühprofil",
+        "state_attributes": {
+          "profile_id": {
+            "name": "Profil-ID"
+          },
+          "profile_name": {
+            "name": "Profilname"
+          },
+          "coffee": {
+            "name": "Kaffee"
+          },
+          "roaster": {
+            "name": "Rösterei"
+          },
+          "mode": {
+            "name": "Modus",
+            "state": {
+              "explorer": "Explorer",
+              "expert": "Expert",
+              "extreme": "Extreme"
+            }
+          }
+        }
+      }
+    },
+    "sensor": {
+      "status": {
+        "name": "Status",
+        "state": {
+          "sleeping": "Schläft",
+          "starting": "Startet",
+          "idle": "Bereit",
+          "circulating": "Zirkuliert",
+          "brewing": "Brüht",
+          "cleaning": "Reinigt",
+          "hotwater": "Heißwasser",
+          "steaming": "Dampf",
+          "cooling": "Kühlt ab",
+          "flushing": "Spült",
+          "water_empty": "Wassertank leer",
+          "water_full": "Wassertank aufgefüllt",
+          "preheating": "Heizt vor",
+          "preheated": "Vorgeheizt",
+          "panic": "Störung",
+          "shutting_down": "Fährt herunter",
+          "service": "Servicemodus",
+          "offline": "Offline"
+        }
+      }
+    },
+    "switch": {
+      "power": {
+        "name": "Heizung"
+      }
+    }
+  },
+  "exceptions": {
+    "invalid_auth": {
+      "message": "Die Maschine hat den API-Token abgelehnt."
+    },
+    "certificate_mismatch": {
+      "message": "Dem Zertifikat der Maschine wird nicht vertraut: {error}"
+    },
+    "cannot_connect": {
+      "message": "Verbindung zur Maschine fehlgeschlagen: {error}"
+    },
+    "communication_error": {
+      "message": "Kommunikation mit der Maschine fehlgeschlagen: {error}"
+    },
+    "machine_busy": {
+      "message": "Die Maschine ist beschäftigt (Brühen, Reinigen, Dampf, …). Versuche es erneut, wenn sie bereit ist."
+    },
+    "machine_offline": {
+      "message": "Die Maschine ist offline. Schalte sie ein und versuche es erneut."
+    },
+    "profile_not_found": {
+      "message": "Die Maschine kennt dieses Brühprofil nicht mehr."
+    },
+    "profiles_paused": {
+      "message": "Die Profile werden nicht abgefragt, solange die Maschine nicht antwortet."
+    },
+    "reauth_required": {
+      "message": "Die Maschine akzeptiert den API-Token oder das Zertifikat nicht mehr. Verbinde sie in den Integrationseinstellungen neu."
+    }
+  }
+}

@@ -1,0 +1,177 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect to your MARO espresso machine",
+        "description": "Enter the IP address of your espresso machine.",
+        "data": {
+          "host": "Host"
+        },
+        "data_description": {
+          "host": "The machine's IP address in your network, e.g. 192.168.1.50."
+        }
+      },
+      "reconfigure": {
+        "title": "Reconfigure your MARO espresso machine",
+        "description": "Change the machine's address.",
+        "data": {
+          "host": "Host"
+        },
+        "data_description": {
+          "host": "The machine's IP address in your network, e.g. 192.168.1.50."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Reconnect to your MARO espresso machine",
+        "description": "The machine at {host} rejected the API token or presented a new certificate. Make sure the machine is reachable, then submit to authenticate again."
+      },
+      "token": {
+        "title": "Enter the API token",
+        "description": "The machine at {host} is reachable.\n\nEnter the API token from the machine's *SYSTEM DATA → SYSTEM INFO → API Token*.",
+        "data": {
+          "token": "API token"
+        },
+        "data_description": {
+          "token": "From the machine's SYSTEM DATA → SYSTEM INFO → API Token. When reconfiguring, leave it empty to keep the current token."
+        }
+      },
+      "certificate": {
+        "title": "Trust the machine's certificate",
+        "description": "The machine at {host} presents this certificate:\n\n- **Subject:** {subject}\n- **Issuer:** {issuer}\n- **Valid:** {not_before} to {not_after}\n- **SHA-256 fingerprint:** `{fingerprint}`\n\nHome Assistant will trust only this certificate for the machine.\n\nEnter the API token from the machine's *SYSTEM DATA → SYSTEM INFO → API Token* to confirm the certificate and continue. The token is sent only after you confirmed the certificate.",
+        "data": {
+          "token": "API token"
+        },
+        "data_description": {
+          "token": "From the machine's SYSTEM DATA → SYSTEM INFO → API Token. When reconfiguring, leave it empty to keep the current token."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Failed to connect to the machine. Check the address and that it is switched on.",
+      "invalid_auth": "The machine rejected the API token.",
+      "invalid_certificate": "The machine presents a certificate that is not issued for maro-api or has expired.",
+      "certificate_mismatch": "The machine presented a different certificate than the one shown. Submit again to fetch and check the new one.",
+      "certificate_changed": "This certificate differs from the one trusted before. Only continue if you expect that, e.g. after a firmware update or a reset of the machine."
+    },
+    "abort": {
+      "already_configured": "This machine is already configured.",
+      "reauth_successful": "Reconnected successfully.",
+      "reconfigure_successful": "Reconfigured successfully."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Polling",
+        "description": "How often Home Assistant asks the machine, in seconds. 0 turns polling off.\n\nYour own heating and profile changes always show up immediately. Without polling, the status only updates via `homeassistant.update_entity`, and the profiles only via the *Reload profiles* button or `homeassistant.update_entity`.",
+        "data": {
+          "status_interval": "Status interval",
+          "profiles_interval": "Profile interval"
+        },
+        "data_description": {
+          "status_interval": "Status and heating. Default: 10 seconds.",
+          "profiles_interval": "The brew profiles. Default: 60 seconds. With 0, they only reload on demand."
+        }
+      }
+    }
+  },
+  "entity": {
+    "button": {
+      "reload_profiles": {
+        "name": "Reload profiles"
+      }
+    },
+    "select": {
+      "roaster": {
+        "name": "Roaster"
+      },
+      "coffee": {
+        "name": "Coffee"
+      },
+      "profile": {
+        "name": "Brew profile",
+        "state_attributes": {
+          "profile_id": {
+            "name": "Profile ID"
+          },
+          "profile_name": {
+            "name": "Profile name"
+          },
+          "coffee": {
+            "name": "Coffee"
+          },
+          "roaster": {
+            "name": "Roaster"
+          },
+          "mode": {
+            "name": "Mode",
+            "state": {
+              "explorer": "Explorer",
+              "expert": "Expert",
+              "extreme": "Extreme"
+            }
+          }
+        }
+      }
+    },
+    "sensor": {
+      "status": {
+        "name": "Status",
+        "state": {
+          "sleeping": "Sleeping",
+          "starting": "Starting",
+          "idle": "Idle",
+          "circulating": "Circulating",
+          "brewing": "Brewing",
+          "cleaning": "Cleaning",
+          "hotwater": "Hot water",
+          "steaming": "Steaming",
+          "cooling": "Cooling down",
+          "flushing": "Flushing",
+          "water_empty": "Water tank empty",
+          "water_full": "Water tank refilled",
+          "preheating": "Preheating",
+          "preheated": "Preheated",
+          "panic": "Fault",
+          "shutting_down": "Shutting down",
+          "service": "Service mode",
+          "offline": "Offline"
+        }
+      }
+    },
+    "switch": {
+      "power": {
+        "name": "Heating"
+      }
+    }
+  },
+  "exceptions": {
+    "invalid_auth": {
+      "message": "The machine rejected the API token."
+    },
+    "certificate_mismatch": {
+      "message": "The machine's certificate is not trusted: {error}"
+    },
+    "cannot_connect": {
+      "message": "Failed to connect to the machine: {error}"
+    },
+    "communication_error": {
+      "message": "Failed to talk to the machine: {error}"
+    },
+    "machine_busy": {
+      "message": "The machine is busy (brewing, cleaning, steaming, …). Try again when it is idle."
+    },
+    "machine_offline": {
+      "message": "The machine is offline. Switch it on and try again."
+    },
+    "profile_not_found": {
+      "message": "The machine does not know this brew profile anymore."
+    },
+    "profiles_paused": {
+      "message": "The profiles are not polled while the machine does not answer."
+    },
+    "reauth_required": {
+      "message": "The machine no longer accepts the API token or certificate. Reconnect it in the integration settings."
+    }
+  }
+}
