@@ -34,6 +34,7 @@ from homeassistant.helpers.selector import (
     TextSelectorConfig,
     TextSelectorType,
 )
+from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
 
 from .api import MaroClient
 from .const import (
@@ -111,6 +112,38 @@ class MaroConfigFlow(ConfigFlow, domain=DOMAIN):
                     return await self._async_step_trust()
 
         return self._async_show_host_form("user", user_input, errors)
+
+    async def async_step_zeroconf(
+        self, discovery_info: ZeroconfServiceInfo
+    ) -> ConfigFlowResult:
+        """Set up a machine that announces its REST API over mDNS."""
+        if discovery_info.ip_address.is_link_local:
+            return self.async_abort(reason="link_local_address")
+        host = str(discovery_info.ip_address)
+        # The machine's host name, unique in the fleet, e.g. mm1-eg-0-0001.
+        local_name = discovery_info.hostname.lower().removesuffix(".")
+        hostname = local_name.removesuffix(".local")
+
+        await self.async_set_unique_id(hostname)
+        entry = self.hass.config_entries.async_entry_for_domain_unique_id(
+            DOMAIN, hostname
+        )
+        # An address follows the machine; a host name the user entered stays.
+        updates = {CONF_HOST: host} if entry and _is_ip(entry.data[CONF_HOST]) else None
+        self._abort_if_unique_id_configured(updates=updates)
+
+        # A machine added by its address or name before it was discovered.
+        for other in self._async_current_entries(include_ignore=False):
+            if other.unique_id is None and other.data[CONF_HOST] in (host, local_name):
+                self.hass.config_entries.async_update_entry(other, unique_id=hostname)
+                return self.async_abort(reason="already_configured")
+
+        self.context["title_placeholders"] = {
+            "name": discovery_info.name.removesuffix(f".{discovery_info.type}")
+        }
+        if errors := await self._async_fetch_certificate(host):
+            return self.async_abort(reason=errors["base"])
+        return await self._async_step_trust()
 
     async def async_step_reconfigure(
         self, user_input: dict[str, Any] | None = None
@@ -233,6 +266,8 @@ class MaroConfigFlow(ConfigFlow, domain=DOMAIN):
                     return self.async_update_reload_and_abort(
                         self._get_reconfigure_entry(), data_updates=data
                     )
+                # Added by hand meanwhile, while this discovery waited.
+                self._async_abort_entries_match({CONF_HOST: self._host})
                 return self.async_create_entry(
                     title=f"{MANUFACTURER} {MODELS[DEFAULT_MODEL]}",
                     data={**data, CONF_MODEL: DEFAULT_MODEL},
@@ -345,6 +380,14 @@ def _normalize_host(host: str) -> str:
     if len(host) > 253 or not _HOSTNAME_RE.fullmatch(host):
         raise ValueError(f"Invalid host: {host}")
     return host
+
+
+def _is_ip(host: str) -> bool:
+    try:
+        ip_address(host)
+    except ValueError:
+        return False
+    return True
 
 
 def _same_certificate(first: str, second: str) -> bool:
