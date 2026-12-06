@@ -246,6 +246,10 @@ python3.14 -m venv .venv
 
 Or with [mise](https://mise.jdx.dev): `mise run setup`, `mise run lint` and `mise run test`.
 
+A [prek](https://prek.j178.dev) (or [pre-commit](https://pre-commit.com)) config runs file checks, ruff and pytest before each commit.
+Enable it with `prek install` (or `pre-commit install`), and run all hooks manually with `prek run --all-files`.
+The pytest hook uses `.venv`, so create it first.
+
 The CI also runs the tests against the oldest supported Home Assistant, from `hacs.json`, with Python 3.13 and `requirements_test_min.txt`.
 Locally this is optional, e.g. before a release: `mise run setup-min` and `mise run test-min`.
 Renovate keeps `requirements_test.txt`, the GitHub Actions and the mise tools up to date; `requirements_test_min.txt` and the Python versions stay pinned on purpose.
