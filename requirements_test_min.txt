@@ -1,4 +1,6 @@
-# Home Assistant 2025.8.0, the minimum version in hacs.json
+# Home Assistant 2025.8.0, the minimum version in hacs.json. Pinned by hand: Renovate ignores this file.
+# No mypy here: CI only type-checks against the latest Home Assistant (requirements_test.txt),
+# and this job's tests catch uses of newer Home Assistant functions.
 pytest-homeassistant-custom-component==0.13.269
 # The aiodns of that release does not work with pycares 5
 pycares<5

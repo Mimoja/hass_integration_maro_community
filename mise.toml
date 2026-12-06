@@ -36,6 +36,10 @@ run = [
   "ruff check .",
 ]
 
+[tasks.typecheck]
+description = "Type check the integration with mypy --strict (same check as CI)"
+run = "mypy"
+
 [tasks.format]
 description = "Auto-fix formatting and lint issues"
 run = [
@@ -50,6 +54,10 @@ run = "pytest"
 [tasks.test-min]
 description = "Run the test suite in .venv-min (minimum supported HA)"
 run = ".venv-min/bin/python -m pytest"
+
+[tasks.check]
+description = "Run lint, typecheck and test (everything CI checks for the latest HA)"
+depends = ["lint", "typecheck", "test"]
 
 [tasks.release]
 description = "Interactively bump the version, tag and push a new release"

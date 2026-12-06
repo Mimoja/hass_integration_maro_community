@@ -39,8 +39,7 @@ jobs:
           cache: pip
           cache-dependency-path: ${{ matrix.requirements }}
       - run: pip install -r ${{ matrix.requirements }}
-      - run: pip install mypy
-        if: matrix.name == 'latest'
+      # Latest only; see requirements_test_min.txt
       - run: mypy
         if: matrix.name == 'latest'
       - run: pytest --cov=custom_components.maro_community --cov-report=term-missing

@@ -2,6 +2,7 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["config:recommended"],
   "schedule": ["before 6am on monday"],
+  "pre-commit": { "enabled": true },
   "ignorePaths": ["requirements_test_min.txt"],
   "packageRules": [
     {
@@ -9,6 +10,11 @@
       "matchManagers": ["mise"],
       "matchDepNames": ["python"],
       "enabled": false
+    },
+    {
+      "description": "Keep the ruff of mise.toml (CI lint) and of the pre-commit hook in step",
+      "matchDepNames": ["ruff", "astral-sh/ruff-pre-commit"],
+      "groupName": "ruff"
     }
   ]
 }
