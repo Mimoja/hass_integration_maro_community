@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import timedelta
+from ipaddress import ip_address
 from unittest.mock import patch
 
 import pytest
@@ -18,10 +19,11 @@ from custom_components.maro_community.const import (
     MODEL_1,
 )
 from custom_components.maro_community.tls import certificate_info
-from homeassistant.config_entries import SOURCE_USER, ConfigEntryState
+from homeassistant.config_entries import SOURCE_USER, SOURCE_ZEROCONF, ConfigEntryState
 from homeassistant.const import CONF_HOST, CONF_TOKEN
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType, InvalidData
+from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
 
 from .certs import ServerCertificate, create_server_certificate
 from .fake_maro import TOKEN, FakeMaro
@@ -527,3 +529,142 @@ async def test_user_flow_invalid_host(hass: HomeAssistant) -> None:
     assert result["type"] is FlowResultType.FORM
     assert result["step_id"] == "user"
     assert result["errors"] == {CONF_HOST: "invalid_host"}
+
+
+HOSTNAME = "mm1-eg-0-0001"
+
+
+def _discovery(address: str = "127.0.0.1") -> ZeroconfServiceInfo:
+    return ZeroconfServiceInfo(
+        ip_address=ip_address(address),
+        ip_addresses=[ip_address(address)],
+        hostname="MM1-EG-0-0001.local.",
+        name="MM1-EG-0-0001._maro._tcp.local.",
+        port=443,
+        type="_maro._tcp.local.",
+        properties={"model": "mm1"},
+    )
+
+
+async def test_zeroconf_flow(
+    hass: HomeAssistant, maro: FakeMaro, maro_port: int
+) -> None:
+    """Set up a discovered machine with its host name as the unique ID."""
+    with patch(
+        "custom_components.maro_community.tls.KNOWN_CERTIFICATES",
+        (maro.certificate.cert_pem,),
+    ):
+        result = await hass.config_entries.flow.async_init(
+            DOMAIN, context={"source": SOURCE_ZEROCONF}, data=_discovery()
+        )
+    assert result["type"] is FlowResultType.FORM
+    assert result["step_id"] == "token"
+    assert maro.requests == []
+    flows = hass.config_entries.flow.async_progress()
+    assert flows[0]["context"]["title_placeholders"] == {"name": "MM1-EG-0-0001"}
+
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_TOKEN: TOKEN}
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["data"][CONF_HOST] == "127.0.0.1"
+    assert result["result"].unique_id == HOSTNAME
+
+
+async def test_zeroconf_flow_unknown_certificate(
+    hass: HomeAssistant, maro: FakeMaro, maro_port: int
+) -> None:
+    """Show any other certificate before asking for the token."""
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": SOURCE_ZEROCONF}, data=_discovery()
+    )
+    assert result["type"] is FlowResultType.FORM
+    assert result["step_id"] == "certificate"
+
+
+async def test_zeroconf_flow_link_local(hass: HomeAssistant) -> None:
+    """Abort when the machine announced only a link-local address."""
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": SOURCE_ZEROCONF}, data=_discovery("fe80::1")
+    )
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "link_local_address"
+
+
+async def test_zeroconf_flow_cannot_connect(
+    hass: HomeAssistant, maro: FakeMaro, maro_port: int
+) -> None:
+    """Abort when the machine announced itself but does not answer."""
+    await maro.stop()
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": SOURCE_ZEROCONF}, data=_discovery()
+    )
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "cannot_connect"
+
+
+@pytest.mark.parametrize(
+    ("configured", "expected"),
+    [
+        ("192.0.2.1", "127.0.0.1"),
+        ("mm1-eg-0-0001.local", "mm1-eg-0-0001.local"),
+    ],
+)
+async def test_zeroconf_known_machine(
+    hass: HomeAssistant,
+    config_entry: MockConfigEntry,
+    configured: str,
+    expected: str,
+) -> None:
+    """Follow a new address, but keep a host name the user entered."""
+    config_entry.add_to_hass(hass)
+    hass.config_entries.async_update_entry(
+        config_entry,
+        unique_id=HOSTNAME,
+        data={**config_entry.data, CONF_HOST: configured},
+    )
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": SOURCE_ZEROCONF}, data=_discovery()
+    )
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "already_configured"
+    assert config_entry.data[CONF_HOST] == expected
+
+
+@pytest.mark.parametrize("configured", ["127.0.0.1", "mm1-eg-0-0001.local"])
+async def test_zeroconf_adopts_manual_entry(
+    hass: HomeAssistant, config_entry: MockConfigEntry, configured: str
+) -> None:
+    """Recognize a machine added by address or name instead of a second entry."""
+    config_entry.add_to_hass(hass)
+    hass.config_entries.async_update_entry(
+        config_entry, data={**config_entry.data, CONF_HOST: configured}
+    )
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": SOURCE_ZEROCONF}, data=_discovery()
+    )
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "already_configured"
+    assert config_entry.unique_id == HOSTNAME
+
+
+async def test_zeroconf_flow_added_meanwhile(
+    hass: HomeAssistant,
+    maro: FakeMaro,
+    maro_port: int,
+    config_entry: MockConfigEntry,
+) -> None:
+    """Abort a waiting discovery once the machine was added by hand."""
+    with patch(
+        "custom_components.maro_community.tls.KNOWN_CERTIFICATES",
+        (maro.certificate.cert_pem,),
+    ):
+        result = await hass.config_entries.flow.async_init(
+            DOMAIN, context={"source": SOURCE_ZEROCONF}, data=_discovery()
+        )
+    config_entry.add_to_hass(hass)
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_TOKEN: TOKEN}
+    )
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "already_configured"

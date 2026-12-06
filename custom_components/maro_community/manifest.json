@@ -10,5 +10,6 @@
   "iot_class": "local_polling",
   "issue_tracker": "https://github.com/Zaunei/hass_integration_maro_community/issues",
   "requirements": [],
-  "version": "0.1.2"
+  "version": "0.1.2",
+  "zeroconf": [{ "type": "_maro._tcp.local.", "properties": { "model": "mm1" } }]
 }
