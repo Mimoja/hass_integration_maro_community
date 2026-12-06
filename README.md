@@ -15,6 +15,9 @@
 Community Home Assistant integration for **MARO** espresso machines (**Model 1**).
 It uses the machine's local REST API, with no cloud involved, and verifies the machine's TLS certificate on every connection.
 
+It requires machine firmware **2.2.0 or newer**.
+Older firmware versions are not supported.
+
 The integration uses the domain `maro_community`, so it can run alongside a possible official integration.
 You can add several machines; each one becomes its own device.
 
@@ -166,24 +169,22 @@ To add another machine, repeat these steps with its address.
 The entities of the second machine get a `_2` suffix, e.g. `sensor.maro_model_1_status_2`.
 Rename the device to get nicer entity IDs.
 
-## Example Dashboard Card
+## Dashboard Card
 
 The device page sorts the entities alphabetically, so it lists *Brew profile* and *Coffee* before *Roaster*.
-An entities card shows them in the order you browse them.
-Add it with *Edit dashboard → Add card → Manual*, and adjust the entity IDs to your device name:
+The integration ships a card that shows them in the order you browse them: status, heating, then roaster, coffee and brew profile, and the reload button.
+
+1. Restart Home Assistant after installing or updating, and reload the page without the cache (Ctrl+Shift+R or Cmd+Shift+R).
+2. Open *Edit dashboard → Add card* and choose **MARO Community**.
+3. Choose your machine under *Device*.
+
+The card is loaded automatically, so there is no dashboard resource to add.
+In YAML it looks like this:
 
 ```yaml
-type: entities
-title: Maro Model 1
-show_header_toggle: false
-entities:
-  - entity: sensor.maro_model_1_status
-  - entity: switch.maro_model_1_heating
-  - type: divider
-  - entity: select.maro_model_1_roaster
-  - entity: select.maro_model_1_coffee
-  - entity: select.maro_model_1_brew_profile
-  - entity: button.maro_model_1_reload_profiles
+type: custom:maro-community-card
+device_id: <the device ID>
+title: Maro Model 1 # optional, defaults to the device name
 ```
 
 ## Polling

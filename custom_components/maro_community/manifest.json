@@ -4,7 +4,7 @@
   "categories": ["appliances_cleaning.cooking"],
   "codeowners": ["@Zaunei"],
   "config_flow": true,
-  "dependencies": [],
+  "dependencies": ["frontend", "http"],
   "documentation": "https://github.com/Zaunei/hass_integration_maro_community",
   "integration_type": "device",
   "iot_class": "local_polling",

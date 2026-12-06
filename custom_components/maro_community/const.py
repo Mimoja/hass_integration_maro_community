@@ -10,6 +10,8 @@ from typing import Final
 DOMAIN: Final = "maro_community"
 LOGGER = logging.getLogger(__package__)
 
+CARD_URL: Final = f"/{DOMAIN}/maro-community-card.js"
+
 MANUFACTURER: Final = "MARO"
 DEFAULT_PORT: Final = 443
 

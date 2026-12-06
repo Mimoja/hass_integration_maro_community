@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import AsyncGenerator, Generator
 from functools import partial
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
@@ -18,6 +18,7 @@ from custom_components.maro_community.const import (
 )
 from custom_components.maro_community.tls import async_fetch_certificate
 from homeassistant.const import CONF_HOST, CONF_TOKEN
+from homeassistant.core import HomeAssistant
 
 from .certs import ServerCertificate, create_server_certificate
 from .fake_maro import TOKEN, FakeMaro, server_ssl_context
@@ -26,6 +27,14 @@ from .fake_maro import TOKEN, FakeMaro, server_ssl_context
 @pytest.fixture(autouse=True)
 def auto_enable_custom_integrations(enable_custom_integrations: None) -> None:
     """Enable loading the integration."""
+
+
+@pytest.fixture(autouse=True)
+def mock_frontend(hass: HomeAssistant) -> Generator[MagicMock]:
+    """Skip the frontend, which needs its own package, and record the card."""
+    hass.config.components.add("frontend")
+    with patch("custom_components.maro_community.add_extra_js_url") as add_extra_js_url:
+        yield add_extra_js_url
 
 
 @pytest.fixture(scope="session")

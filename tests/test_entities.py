@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 from datetime import timedelta
+from pathlib import Path
 from ssl import SSLContext
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 from aiohttp import ClientSession
 from freezegun.api import FrozenDateTimeFactory
@@ -16,6 +17,7 @@ from pytest_homeassistant_custom_component.common import (
 
 from custom_components.maro_community.api import MaroClient
 from custom_components.maro_community.const import (
+    CARD_URL,
     CONF_PROFILES_INTERVAL,
     DOMAIN,
     MODEL_1,
@@ -57,6 +59,10 @@ from homeassistant.util import dt as dt_util
 
 from .fake_maro import TOKEN, FakeMaro
 
+CARD_JS = (
+    Path(__file__).parents[1]
+    / "custom_components/maro_community/www/maro-community-card.js"
+)
 STATUS = "sensor.maro_model_1_status"
 POWER = "switch.maro_model_1_heating"
 ROASTER = "select.maro_model_1_roaster"
@@ -755,3 +761,21 @@ def test_unique_labels_never_collide() -> None:
     """A name equal to another's tagged label keeps every entry."""
     labels = _unique([("a", "Foo [bar]", "x"), ("b", "Foo", "y"), ("c", "Foo", "bar")])
     assert sorted(labels.values()) == ["a", "b", "c"]
+
+
+async def test_card(
+    hass: HomeAssistant, mock_frontend: MagicMock, setup_entry: MockConfigEntry
+) -> None:
+    """Serve the card, which finds the entities by their translation keys."""
+    mock_frontend.assert_called_once_with(hass, CARD_URL)
+    registry = er.async_get(hass)
+    for entity_id, translation_key in (
+        (STATUS, "status"),
+        (POWER, "power"),
+        (ROASTER, "roaster"),
+        (COFFEE, "coffee"),
+        (PROFILE, "profile"),
+        (RELOAD, "reload_profiles"),
+    ):
+        assert registry.async_get(entity_id).translation_key == translation_key
+        assert f'"{translation_key}"' in CARD_JS.read_text()
