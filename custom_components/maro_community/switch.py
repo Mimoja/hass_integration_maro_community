@@ -4,12 +4,14 @@ from __future__ import annotations
 
 from typing import Any
 
+from maro_api import Action
+
 from homeassistant.components.switch import SwitchEntity
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .const import OFF_STATUSES
-from .coordinator import MaroConfigEntry, MaroStatusCoordinator
+from .coordinator import MaroConfigEntry, MaroStatusCoordinator, status_of
 from .entity import MaroEntity
 
 PARALLEL_UPDATES = 1
@@ -41,11 +43,15 @@ class MaroPowerSwitch(MaroEntity[MaroStatusCoordinator], SwitchEntity):
     async def async_turn_on(self, **kwargs: Any) -> None:
         """Wake the machine; it heats up for the selected profile."""
         self.coordinator.async_set_updated_data(
-            await self._async_call(self.coordinator.client.preheat())
+            await self._async_call(
+                status_of(self.coordinator.client.post_action(Action.PREHEAT))
+            )
         )
 
     async def async_turn_off(self, **kwargs: Any) -> None:
         """Send the machine to sleep."""
         self.coordinator.async_set_updated_data(
-            await self._async_call(self.coordinator.client.sleep())
+            await self._async_call(
+                status_of(self.coordinator.client.post_action(Action.SLEEP))
+            )
         )

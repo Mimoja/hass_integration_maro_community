@@ -61,7 +61,9 @@
       "reconfigure_successful": "Reconfigured successfully.",
       "link_local_address": "The machine announced only a link-local address. Add it by its address instead.",
       "cannot_connect": "Failed to connect to the machine. Check that it is switched on.",
-      "invalid_certificate": "The machine presents a certificate that is not issued for maro-api or has expired."
+      "invalid_certificate": "The machine presents a certificate that is not issued for maro-api or has expired.",
+      "not_a_machine": "The announcement is not from a MARO machine.",
+      "wrong_machine": "This is another machine. To set it up, add it as a new device."
     }
   },
   "options": {

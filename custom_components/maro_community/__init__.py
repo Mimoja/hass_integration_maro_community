@@ -5,6 +5,8 @@ from __future__ import annotations
 from datetime import timedelta
 from pathlib import Path
 
+from maro_api import MaroClient, certificate_info
+
 from homeassistant.components.frontend import add_extra_js_url
 from homeassistant.components.http import StaticPathConfig  # type: ignore[attr-defined]
 from homeassistant.const import CONF_HOST, CONF_TOKEN, Platform
@@ -14,7 +16,6 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.typing import ConfigType
 from homeassistant.util import dt as dt_util
 
-from .api import MaroClient
 from .const import CARD_URL, CONF_CERTIFICATE, DOMAIN
 from .coordinator import (
     MaroConfigEntry,
@@ -22,7 +23,6 @@ from .coordinator import (
     MaroRuntimeData,
     MaroStatusCoordinator,
 )
-from .tls import certificate_info, create_ssl_context
 
 PLATFORMS: list[Platform] = [
     Platform.BUTTON,
@@ -53,15 +53,12 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 
 async def async_setup_entry(hass: HomeAssistant, entry: MaroConfigEntry) -> bool:
     """Set up a MARO espresso machine from a config entry."""
-    ssl_context = await hass.async_add_executor_job(
-        create_ssl_context, entry.data[CONF_CERTIFICATE]
-    )
     _async_check_certificate(hass, entry)
     client = MaroClient(
-        async_get_clientsession(hass),
         entry.data[CONF_HOST],
         entry.data[CONF_TOKEN],
-        ssl_context,
+        session=async_get_clientsession(hass),
+        fingerprint=certificate_info(entry.data[CONF_CERTIFICATE]).fingerprint,
     )
     profiles = MaroProfilesCoordinator(hass, entry, client)
     status = MaroStatusCoordinator(hass, entry, client, profiles)

@@ -5,13 +5,14 @@ from __future__ import annotations
 from dataclasses import asdict
 from typing import Any
 
+from maro_api import certificate_info
+
 from homeassistant.components.diagnostics import async_redact_data
 from homeassistant.const import CONF_HOST, CONF_TOKEN
 from homeassistant.core import HomeAssistant
 
 from .const import CONF_CERTIFICATE
 from .coordinator import MaroConfigEntry
-from .tls import certificate_info
 
 TO_REDACT = {CONF_HOST, CONF_TOKEN}
 

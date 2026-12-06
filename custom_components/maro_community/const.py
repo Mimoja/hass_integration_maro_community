@@ -13,7 +13,6 @@ LOGGER = logging.getLogger(__package__)
 CARD_URL: Final = f"/{DOMAIN}/maro-community-card.js"
 
 MANUFACTURER: Final = "MARO"
-DEFAULT_PORT: Final = 443
 
 # The supported machines, by the key stored in the config entry. The machine
 # does not report its model, so the config flow assumes the only one so far.
@@ -65,6 +64,3 @@ STATUSES: Final = [
 STATUS_OFFLINE: Final = "offline"
 
 OFF_STATUSES: Final = frozenset({"sleeping", "shutting_down", STATUS_OFFLINE})
-
-ACTION_PREHEAT: Final = "preheat"
-ACTION_SLEEP: Final = "sleep"

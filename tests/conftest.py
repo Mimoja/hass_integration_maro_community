@@ -6,17 +6,16 @@ from collections.abc import AsyncGenerator, Generator
 from functools import partial
 from unittest.mock import MagicMock, patch
 
+from maro_api import MaroClient, async_fetch_certificate
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.maro_community.api import MaroClient
 from custom_components.maro_community.const import (
     CONF_CERTIFICATE,
     CONF_MODEL,
     DOMAIN,
     MODEL_1,
 )
-from custom_components.maro_community.tls import async_fetch_certificate
 from homeassistant.const import CONF_HOST, CONF_TOKEN
 from homeassistant.core import HomeAssistant
 

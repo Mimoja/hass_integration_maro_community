@@ -9,10 +9,23 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from contextlib import suppress
+from datetime import UTC, datetime
 from ipaddress import ip_address
 import re
 from typing import Any
 
+from maro_api import (
+    FINGERPRINT,
+    CertificateInfo,
+    MaroAuthError,
+    MaroCertificateError,
+    MaroClient,
+    MaroConnectionError,
+    MaroError,
+    async_fetch_certificate,
+    certificate_info,
+    parse_service,
+)
 import voluptuous as vol
 
 from homeassistant.config_entries import (
@@ -36,8 +49,8 @@ from homeassistant.helpers.selector import (
 )
 from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
 
-from .api import MaroClient
 from .const import (
+    CERT_HOSTNAME,
     CONF_CERTIFICATE,
     CONF_MODEL,
     CONF_PROFILES_INTERVAL,
@@ -49,19 +62,6 @@ from .const import (
     LOGGER,
     MANUFACTURER,
     MODELS,
-)
-from .exceptions import (
-    MaroAuthError,
-    MaroCertificateError,
-    MaroConnectionError,
-    MaroError,
-)
-from .tls import (
-    async_fetch_certificate,
-    certificate_info,
-    create_ssl_context,
-    is_known_certificate,
-    validate_certificate,
 )
 
 _HOSTNAME_RE = re.compile(r"(?!-)[a-z0-9-]{1,63}(?<!-)(\.(?!-)[a-z0-9-]{1,63}(?<!-))*")
@@ -95,6 +95,7 @@ class MaroConfigFlow(ConfigFlow, domain=DOMAIN):
         """Initialize the flow."""
         self._host: str | None = None
         self._certificate: str | None = None
+        self._machine_id: str | None = None
 
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
@@ -120,13 +121,21 @@ class MaroConfigFlow(ConfigFlow, domain=DOMAIN):
         if discovery_info.ip_address.is_link_local:
             return self.async_abort(reason="link_local_address")
         host = str(discovery_info.ip_address)
-        # The machine's host name, unique in the fleet, e.g. mm1-eg-0-0001.
+        machine = parse_service(
+            discovery_info.name,
+            discovery_info.properties,
+            host,
+            discovery_info.port or 443,
+        )
+        if machine is None:
+            return self.async_abort(reason="not_a_machine")
+        # The machine's ID, unique in the fleet, e.g. mm1-eg-0-0001.
+        machine_id = machine.id.lower()
         local_name = discovery_info.hostname.lower().removesuffix(".")
-        hostname = local_name.removesuffix(".local")
 
-        await self.async_set_unique_id(hostname)
+        await self.async_set_unique_id(machine_id)
         entry = self.hass.config_entries.async_entry_for_domain_unique_id(
-            DOMAIN, hostname
+            DOMAIN, machine_id
         )
         # An address follows the machine; a host name the user entered stays.
         updates = {CONF_HOST: host} if entry and _is_ip(entry.data[CONF_HOST]) else None
@@ -135,12 +144,10 @@ class MaroConfigFlow(ConfigFlow, domain=DOMAIN):
         # A machine added by its address or name before it was discovered.
         for other in self._async_current_entries(include_ignore=False):
             if other.unique_id is None and other.data[CONF_HOST] in (host, local_name):
-                self.hass.config_entries.async_update_entry(other, unique_id=hostname)
+                self.hass.config_entries.async_update_entry(other, unique_id=machine_id)
                 return self.async_abort(reason="already_configured")
 
-        self.context["title_placeholders"] = {
-            "name": discovery_info.name.removesuffix(f".{discovery_info.type}")
-        }
+        self.context["title_placeholders"] = {"name": machine.id}
         if errors := await self._async_fetch_certificate(host):
             return self.async_abort(reason=errors["base"])
         return await self._async_step_trust()
@@ -212,7 +219,7 @@ class MaroConfigFlow(ConfigFlow, domain=DOMAIN):
     async def _async_step_trust(self) -> ConfigFlowResult:
         """Skip the confirmation of the built-in certificate."""
         assert self._certificate is not None
-        if is_known_certificate(self._certificate):
+        if certificate_info(self._certificate).fingerprint == FINGERPRINT:
             return await self.async_step_token()
         return await self.async_step_certificate()
 
@@ -258,16 +265,24 @@ class MaroConfigFlow(ConfigFlow, domain=DOMAIN):
                     CONF_TOKEN: token,
                     CONF_CERTIFICATE: self._certificate,
                 }
-                if self.source == SOURCE_REAUTH:
-                    return self.async_update_reload_and_abort(
-                        self._get_reauth_entry(), data_updates=data
+                if self.source in (SOURCE_REAUTH, SOURCE_RECONFIGURE):
+                    entry = (
+                        self._get_reauth_entry()
+                        if self.source == SOURCE_REAUTH
+                        else self._get_reconfigure_entry()
                     )
-                if self.source == SOURCE_RECONFIGURE:
+                    if entry.unique_id not in (None, self._machine_id):
+                        return self.async_abort(reason="wrong_machine")
                     return self.async_update_reload_and_abort(
-                        self._get_reconfigure_entry(), data_updates=data
+                        entry, unique_id=self._machine_id, data_updates=data
                     )
                 # Added by hand meanwhile, while this discovery waited.
                 self._async_abort_entries_match({CONF_HOST: self._host})
+                # A setup by hand takes over a discovery of the same machine.
+                await self.async_set_unique_id(
+                    self._machine_id, raise_on_progress=False
+                )
+                self._abort_if_unique_id_configured()
                 return self.async_create_entry(
                     title=f"{MANUFACTURER} {MODELS[DEFAULT_MODEL]}",
                     data={**data, CONF_MODEL: DEFAULT_MODEL},
@@ -324,14 +339,14 @@ class MaroConfigFlow(ConfigFlow, domain=DOMAIN):
         self, host: str, token: str, certificate: str
     ) -> dict[str, str]:
         """Check the token over a connection trusting only the certificate."""
-        ssl_context = await self.hass.async_add_executor_job(
-            create_ssl_context, certificate
-        )
         client = MaroClient(
-            async_get_clientsession(self.hass), host, token, ssl_context
+            host,
+            token,
+            session=async_get_clientsession(self.hass),
+            fingerprint=certificate_info(certificate).fingerprint,
         )
         try:
-            await client.get_status()
+            info = await client.get_info()
         except MaroAuthError:
             return {CONF_TOKEN: "invalid_auth"}
         except MaroCertificateError as err:
@@ -340,6 +355,7 @@ class MaroConfigFlow(ConfigFlow, domain=DOMAIN):
         except MaroError as err:
             LOGGER.debug("Cannot connect to %s: %s", host, err)
             return {"base": "cannot_connect"}
+        self._machine_id = info.id.lower()
         return {}
 
 
@@ -388,6 +404,19 @@ def _is_ip(host: str) -> bool:
     except ValueError:
         return False
     return True
+
+
+def validate_certificate(info: CertificateInfo) -> None:
+    """Check a certificate is usable before asking the user to trust it."""
+    if CERT_HOSTNAME not in info.dns_names:
+        raise MaroCertificateError(
+            f"The certificate is not issued for {CERT_HOSTNAME}: {info.dns_names}"
+        )
+    now = datetime.now(UTC)
+    if not info.not_before <= now <= info.not_after:
+        raise MaroCertificateError(
+            f"The certificate is only valid from {info.not_before} to {info.not_after}"
+        )
 
 
 def _same_certificate(first: str, second: str) -> bool:

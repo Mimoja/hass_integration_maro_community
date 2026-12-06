@@ -21,13 +21,22 @@ from collections.abc import Awaitable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
+from maro_api import (
+    MaroAuthError,
+    MaroCertificateError,
+    MaroClient,
+    MaroError,
+    MaroUnreachableError,
+    Profiles,
+    Status,
+)
+
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 
-from .api import MaroClient, Profiles
 from .const import (
     CONF_PROFILES_INTERVAL,
     CONF_STATUS_INTERVAL,
@@ -40,14 +49,13 @@ from .const import (
     STATUSES,
     TOLERATED_FAILED_POLLS,
 )
-from .exceptions import (
-    MaroAuthError,
-    MaroCertificateError,
-    MaroError,
-    MaroUnreachableError,
-)
 
 type MaroConfigEntry = ConfigEntry[MaroRuntimeData]
+
+
+async def status_of(call: Awaitable[Status]) -> str:
+    """Return what the machine is doing, from an answer of the API."""
+    return str((await call).status)
 
 
 @dataclass(frozen=True, slots=True)
@@ -157,7 +165,7 @@ class MaroStatusCoordinator(MaroCoordinator[str]):
         self._unknown_logged: set[str] = set()
 
     async def _async_update_data(self) -> str:
-        status = await self._async_fetch(self.client.get_status())
+        status = await self._async_fetch(status_of(self.client.get_status()))
         self._check_known(status)
         return status
 

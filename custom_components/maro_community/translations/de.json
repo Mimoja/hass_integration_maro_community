@@ -61,7 +61,9 @@
       "reconfigure_successful": "Erfolgreich neu konfiguriert.",
       "link_local_address": "Die Maschine meldet nur eine Link-Local-Adresse. Füge sie stattdessen über ihre Adresse hinzu.",
       "cannot_connect": "Keine Verbindung zur Maschine. Prüfe, ob sie eingeschaltet ist.",
-      "invalid_certificate": "Die Maschine zeigt ein Zertifikat, das nicht für maro-api ausgestellt oder abgelaufen ist."
+      "invalid_certificate": "Die Maschine zeigt ein Zertifikat, das nicht für maro-api ausgestellt oder abgelaufen ist.",
+      "not_a_machine": "Die Ankündigung stammt nicht von einer MARO-Maschine.",
+      "wrong_machine": "Das ist eine andere Maschine. Um sie einzurichten, füge sie als neues Gerät hinzu."
     }
   },
   "options": {
