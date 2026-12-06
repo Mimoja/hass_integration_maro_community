@@ -1,5 +1,7 @@
 # MARO Community for Home Assistant
 
+![The MARO Community card showing status, heating and the roaster, coffee and brew profile selects](assets/card-final.png)
+
 > [!WARNING]
 > **Unofficial community project, use at your own risk.**
 >
@@ -175,8 +177,13 @@ The device page sorts the entities alphabetically, so it lists *Brew profile* an
 The integration ships a card that shows them in the order you browse them: status, heating, then roaster, coffee and brew profile, and the reload button.
 
 1. Restart Home Assistant after installing or updating, and reload the page without the cache (Ctrl+Shift+R or Cmd+Shift+R).
-2. Open *Edit dashboard → Add card* and choose **MARO Community**.
-3. Choose your machine under *Device*.
+2. Open *Edit dashboard → Add card*, switch to *By card* and choose **MARO Community**.
+
+   ![Choosing the MARO Community card in the Add to dashboard dialog](assets/card-picker.png)
+
+3. Choose your machine under *Device*, optionally set a title, and save.
+
+   ![The MARO Community card configuration with its preview](assets/card-configuration.png)
 
 The card is loaded automatically, so there is no dashboard resource to add.
 In YAML it looks like this:
