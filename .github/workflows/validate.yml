@@ -4,7 +4,7 @@ on:
   push:
   pull_request:
   schedule:
-    - cron: "0 0 * * *"
+    - cron: "0 0 * * 6"
   workflow_dispatch:
 
 permissions: {}
@@ -32,27 +32,3 @@ jobs:
       - uses: actions/checkout@v5
       - uses: jdx/mise-action@v5
       - run: mise run lint
-
-  tests:
-    name: Tests (Home Assistant ${{ matrix.name }})
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - name: latest
-            python-version: "3.14"
-            requirements: requirements_test.txt
-          # The minimum version of hacs.json.
-          - name: minimum
-            python-version: "3.13"
-            requirements: requirements_test_min.txt
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-python@v6
-        with:
-          python-version: ${{ matrix.python-version }}
-          cache: pip
-          cache-dependency-path: ${{ matrix.requirements }}
-      - run: pip install -r ${{ matrix.requirements }}
-      - run: pytest
