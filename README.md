@@ -156,6 +156,14 @@ If **MARO Community** does not show up under *Add integration* afterwards, reloa
 
 ## Setup
 
+### Discovered machines
+
+Machines whose OS announces the REST API over mDNS (`_maro._tcp`, TXT `model=mm1`) show up by themselves under *Settings → Devices & services → Discovered*.
+Click *Add* and enter the API token from *SYSTEM DATA → SYSTEM INFO → API Token*.
+The machine is then known by its host name: when its IP address changes, Home Assistant follows it, and a machine you added by hand is recognized instead of being offered again.
+
+### Adding a machine by hand
+
 1. On the machine, open *SYSTEM DATA → SYSTEM INFO → API Token* and note the token.
 2. In Home Assistant, go to *Settings → Devices & services → Add integration → MARO Community*.
 3. Enter the machine's IP address or host name, e.g. `192.168.1.50` or `maro.local` (mDNS/Avahi names work if Home Assistant can resolve them).
