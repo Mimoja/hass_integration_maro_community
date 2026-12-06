@@ -63,9 +63,7 @@ from .tls import (
     validate_certificate,
 )
 
-_HOSTNAME_RE = re.compile(
-    r"(?!-)[a-z0-9-]{1,63}(?<!-)(\.(?!-)[a-z0-9-]{1,63}(?<!-))*"
-)
+_HOSTNAME_RE = re.compile(r"(?!-)[a-z0-9-]{1,63}(?<!-)(\.(?!-)[a-z0-9-]{1,63}(?<!-))*")
 HOST_SCHEMA = vol.Schema({vol.Required(CONF_HOST): str})
 TOKEN_SELECTOR = TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD))
 INTERVAL_SELECTOR = NumberSelector(
