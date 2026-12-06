@@ -232,6 +232,109 @@ Saving reloads the integration, so the changes apply right away, without restart
   Leave the token empty to keep it.
 - **New token or certificate:** Home Assistant asks you to re-authenticate automatically.
 
+## Supported devices
+
+- MARO Model 1
+
+Home Assistant talks to the machine over the local network only; no cloud account is needed.
+
+## Use cases and examples
+
+Brew a different coffee in the morning than in the afternoon.
+The selects narrow each other, so pick the roaster, then the coffee, then the brew profile.
+Use the roaster, coffee and profile names as your machine lists them; the ones below are examples.
+
+```yaml
+automation:
+  - alias: Espresso machine, morning brew
+    triggers:
+      - trigger: time
+        at: "08:55:00"
+    actions:
+      - action: switch.turn_on
+        target:
+          entity_id: switch.maro_model_1_heating
+      - action: select.select_option
+        target:
+          entity_id: select.maro_model_1_roaster
+        data:
+          option: MARO
+      - action: select.select_option
+        target:
+          entity_id: select.maro_model_1_coffee
+        data:
+          option: MIXMIX
+      - action: select.select_option
+        target:
+          entity_id: select.maro_model_1_brew_profile
+        data:
+          option: KARACHO
+  - alias: Espresso machine, afternoon brew
+    triggers:
+      - trigger: time
+        at: "15:25:00"
+    actions:
+      - action: switch.turn_on
+        target:
+          entity_id: switch.maro_model_1_heating
+      - action: select.select_option
+        target:
+          entity_id: select.maro_model_1_roaster
+        data:
+          option: MARO
+      - action: select.select_option
+        target:
+          entity_id: select.maro_model_1_coffee
+        data:
+          option: MIXMIX
+      - action: select.select_option
+        target:
+          entity_id: select.maro_model_1_brew_profile
+        data:
+          option: G'SCHMEIDIG
+```
+
+The *Heating* switch wakes the machine and preheats it for the selected profile, so the afternoon automation preheats it again after it went to sleep.
+Since the machine heats up so quickly, you probably won’t need it, but it’s possible.
+
+Get notified when the machine is ready:
+
+```yaml
+automation:
+  - alias: Espresso machine is ready
+    triggers:
+      - trigger: state
+        entity_id: sensor.maro_model_1_status
+        to: preheated
+    actions:
+      - action: notify.notify
+        data:
+          message: The espresso machine is ready.
+```
+
+The integration provides no actions, conditions or triggers of its own.
+Use the entities above with the standard ones, e.g. `switch.turn_on` and `select.select_option`.
+
+## Known limitations
+
+- Profiles cannot be created or edited from Home Assistant, only selected.
+- Changes made on the machine show up with the next poll, see [Polling](#polling).
+- A machine that is switched off at the power switch shows as **Offline** after 2 minutes.
+
+## Troubleshooting
+
+- **Cannot connect:** make sure the machine is switched on and reachable from Home Assistant, and enter only the address, without `http://` or a port.
+- **The machine rejected the API token:** copy it again from *SYSTEM DATA → SYSTEM INFO → API Token*.
+- **The certificate changed:** this happens after a firmware update or a reset. Home Assistant asks you to re-authenticate; only confirm if you expect it, and compare the fingerprint as described in [Debug](#debug).
+- **Entities are unavailable:** see [Polling](#polling) for when that happens.
+- **Debug logs:** add `custom_components.maro_community: debug` under `logger:` in `configuration.yaml`, or enable debug logging on the integration page. You can download diagnostics from the device page.
+
+## Removing the integration
+
+1. Go to *Settings → Devices & services → MARO Community*.
+2. Open the ⋮ menu of the machine and choose *Delete*.
+3. Optionally delete the `custom_components/maro_community` folder (or remove it in HACS) and restart Home Assistant.
+
 ## Debug
 
 ### Checking the machine's certificate manually

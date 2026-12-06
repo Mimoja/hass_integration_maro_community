@@ -2,15 +2,17 @@
 
 from __future__ import annotations
 
+from datetime import timedelta
 from pathlib import Path
 
 from homeassistant.components.frontend import add_extra_js_url
-from homeassistant.components.http import StaticPathConfig
+from homeassistant.components.http import StaticPathConfig  # type: ignore[attr-defined]
 from homeassistant.const import CONF_HOST, CONF_TOKEN, Platform
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers import config_validation as cv, issue_registry as ir
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.typing import ConfigType
+from homeassistant.util import dt as dt_util
 
 from .api import MaroClient
 from .const import CARD_URL, CONF_CERTIFICATE, DOMAIN
@@ -20,7 +22,7 @@ from .coordinator import (
     MaroRuntimeData,
     MaroStatusCoordinator,
 )
-from .tls import create_ssl_context
+from .tls import certificate_info, create_ssl_context
 
 PLATFORMS: list[Platform] = [
     Platform.BUTTON,
@@ -28,6 +30,8 @@ PLATFORMS: list[Platform] = [
     Platform.SENSOR,
     Platform.SWITCH,
 ]
+
+CERTIFICATE_WARNING = timedelta(days=30)
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
@@ -52,6 +56,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: MaroConfigEntry) -> bool
     ssl_context = await hass.async_add_executor_job(
         create_ssl_context, entry.data[CONF_CERTIFICATE]
     )
+    _async_check_certificate(hass, entry)
     client = MaroClient(
         async_get_clientsession(hass),
         entry.data[CONF_HOST],
@@ -70,4 +75,33 @@ async def async_setup_entry(hass: HomeAssistant, entry: MaroConfigEntry) -> bool
 
 async def async_unload_entry(hass: HomeAssistant, entry: MaroConfigEntry) -> bool:
     """Unload a config entry."""
-    return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+    if unloaded := await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
+        ir.async_delete_issue(hass, DOMAIN, _certificate_issue_id(entry))
+    return unloaded
+
+
+def _certificate_issue_id(entry: MaroConfigEntry) -> str:
+    return f"certificate_expiring_{entry.entry_id}"
+
+
+def _async_check_certificate(hass: HomeAssistant, entry: MaroConfigEntry) -> None:
+    """Warn the user before the trusted certificate expires, and after."""
+    issue_id = _certificate_issue_id(entry)
+    not_after = certificate_info(entry.data[CONF_CERTIFICATE]).not_after
+    remaining = not_after - dt_util.utcnow()
+    if remaining > CERTIFICATE_WARNING:
+        ir.async_delete_issue(hass, DOMAIN, issue_id)
+        return
+    expired = remaining <= timedelta()
+    ir.async_create_issue(
+        hass,
+        DOMAIN,
+        issue_id,
+        is_fixable=False,
+        severity=ir.IssueSeverity.ERROR if expired else ir.IssueSeverity.WARNING,
+        translation_key="certificate_expired" if expired else "certificate_expiring",
+        translation_placeholders={
+            "name": entry.title,
+            "date": not_after.date().isoformat(),
+        },
+    )

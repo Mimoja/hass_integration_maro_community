@@ -174,5 +174,15 @@
     "reauth_required": {
       "message": "Die Maschine akzeptiert den API-Token oder das Zertifikat nicht mehr. Verbinde sie in den Integrationseinstellungen neu."
     }
+  },
+  "issues": {
+    "certificate_expiring": {
+      "title": "Das Zertifikat von {name} läuft bald ab",
+      "description": "Das Zertifikat, dem Home Assistant bei {name} vertraut, läuft am {date} ab. Das Zertifikat der Maschine lässt sich nur durch ein Firmware-Update erneuern. Danach bittet Home Assistant dich, die Integration neu zu verbinden."
+    },
+    "certificate_expired": {
+      "title": "Das Zertifikat von {name} ist abgelaufen",
+      "description": "Das Zertifikat, dem Home Assistant bei {name} vertraut, ist am {date} abgelaufen, die Maschine ist daher nicht mehr erreichbar. Das Zertifikat der Maschine lässt sich nur durch ein Firmware-Update erneuern. Danach bittet Home Assistant dich, die Integration neu zu verbinden."
+    }
   }
 }

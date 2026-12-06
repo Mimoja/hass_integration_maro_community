@@ -174,5 +174,15 @@
     "reauth_required": {
       "message": "The machine no longer accepts the API token or certificate. Reconnect it in the integration settings."
     }
+  },
+  "issues": {
+    "certificate_expiring": {
+      "title": "The certificate of {name} expires soon",
+      "description": "The certificate Home Assistant trusts for {name} expires on {date}. The machine's certificate can only be renewed by a firmware update. Home Assistant then asks you to reconnect the integration."
+    },
+    "certificate_expired": {
+      "title": "The certificate of {name} has expired",
+      "description": "The certificate Home Assistant trusts for {name} expired on {date}, so the machine cannot be reached anymore. The machine's certificate can only be renewed by a firmware update. Home Assistant then asks you to reconnect the integration."
+    }
   }
 }

@@ -156,7 +156,7 @@ class MaroConfigFlow(ConfigFlow, domain=DOMAIN):
     ) -> ConfigFlowResult:
         return self.async_show_form(
             step_id=step_id,
-            data_schema=self.add_suggested_values_to_schema(HOST_SCHEMA, values),
+            data_schema=self.add_suggested_values_to_schema(HOST_SCHEMA, values),  # type: ignore[arg-type]
             errors=errors,
         )
 
@@ -257,7 +257,7 @@ class MaroConfigFlow(ConfigFlow, domain=DOMAIN):
         token_key = vol.Required if token_required else vol.Optional
         return self.async_show_form(
             step_id=step_id,
-            data_schema=vol.Schema({token_key(CONF_TOKEN): TOKEN_SELECTOR}),
+            data_schema=vol.Schema({token_key(CONF_TOKEN): TOKEN_SELECTOR}),  # type: ignore[arg-type]
             description_placeholders=placeholders,
             errors=errors,
         )
@@ -323,7 +323,7 @@ class MaroOptionsFlow(OptionsFlowWithReload):
         return self.async_show_form(
             step_id="init",
             data_schema=self.add_suggested_values_to_schema(
-                OPTIONS_SCHEMA,
+                OPTIONS_SCHEMA,  # type: ignore[arg-type]
                 {
                     CONF_STATUS_INTERVAL: DEFAULT_STATUS_INTERVAL,
                     CONF_PROFILES_INTERVAL: DEFAULT_PROFILES_INTERVAL,
