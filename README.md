@@ -261,11 +261,15 @@ This way they cover the certificate pinning end to end.
 
 ### Releasing
 
-1. Set `version` in `custom_components/maro_community/manifest.json` and commit it to `main`.
-2. Tag the commit and push the tag, e.g. `git tag v0.2.0 && git push origin v0.2.0`.
+Run `mise run release` on `main`.
+It asks for the new version, sets it in `custom_components/maro_community/manifest.json`, commits, tags `v<version>` and pushes.
 
-The *Release* workflow checks that the tag matches the manifest version and then creates the GitHub release with generated notes.
+The *Release* workflow then runs Validate and Tests, checks that the tag matches the manifest version and creates the GitHub release with generated notes.
 The Marketplace (HACS) offers the latest release to users.
+
+To try a version first, answer `y` to the pre-release question.
+It publishes `vX.Y.Z-beta.N` as a GitHub pre-release, which HACS only offers to users who enable *Include pre-releases* for the repository.
+A later stable `vX.Y.Z` release replaces it.
 
 ## AI notice
 

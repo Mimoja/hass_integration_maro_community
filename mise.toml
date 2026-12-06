@@ -50,3 +50,7 @@ run = "pytest"
 [tasks.test-min]
 description = "Run the test suite in .venv-min (minimum supported HA)"
 run = ".venv-min/bin/python -m pytest"
+
+[tasks.release]
+description = "Interactively bump the version, tag and push a new release"
+run = "scripts/release.sh"
