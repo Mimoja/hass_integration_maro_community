@@ -1,6 +1,7 @@
 {
   "domain": "maro_community",
   "name": "MARO Community",
+  "categories": ["appliances_cleaning.cooking"],
   "codeowners": ["@Zaunei"],
   "config_flow": true,
   "dependencies": [],

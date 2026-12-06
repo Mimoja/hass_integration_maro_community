@@ -89,7 +89,8 @@ cp -r /tmp/hass_integration_maro_community-main/custom_components/maro_community
 rm -rf /tmp/hass_integration_maro_community-main
 ```
 
-To install a specific release instead of the latest code, replace `refs/heads/main` with `refs/tags/<version>`, e.g. `refs/tags/v0.1.0`.
+This installs the latest code from `main`, which may be newer than the latest release.
+To install a specific release instead, replace `refs/heads/main` with `refs/tags/<version>`, e.g. `refs/tags/v0.1.0`.
 The extracted folder is then called `hass_integration_maro_community-<version without the v>`, e.g. `hass_integration_maro_community-0.1.0`.
 
 #### From your computer with `scp`
@@ -257,6 +258,14 @@ Renovate keeps `requirements_test.txt`, the GitHub Actions and the mise tools up
 The tests run against a fake machine served over real TLS.
 It has a certificate for `maro-api`, signed by a CA it doesn't send, just like the real machine.
 This way they cover the certificate pinning end to end.
+
+### Releasing
+
+1. Set `version` in `custom_components/maro_community/manifest.json` and commit it to `main`.
+2. Tag the commit and push the tag, e.g. `git tag v0.2.0 && git push origin v0.2.0`.
+
+The *Release* workflow checks that the tag matches the manifest version and then creates the GitHub release with generated notes.
+The Marketplace (HACS) offers the latest release to users.
 
 ## AI notice
 
