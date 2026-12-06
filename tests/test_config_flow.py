@@ -465,3 +465,65 @@ async def test_reauth_empty_token(
     assert result["step_id"] == "certificate"
     assert result["errors"] == {"base": "invalid_auth"}
     assert maro.requests == []
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        ("192.168.1.50", "192.168.1.50"),
+        (" 192.168.1.50 ", "192.168.1.50"),
+        ("::1", "::1"),
+        ("[::1]", "::1"),
+        ("[2001:DB8::1]", "2001:db8::1"),
+        ("maro", "maro"),
+        ("maro.local", "maro.local"),
+        (" MARO.Local ", "maro.local"),
+        ("maro.local.", "maro.local"),
+        ("my-maro.example.com", "my-maro.example.com"),
+        ("a" * 63 + ".local", "a" * 63 + ".local"),
+    ],
+)
+def test_normalize_host_accepts(value: str, expected: str) -> None:
+    """IP addresses and host names are accepted and normalized."""
+    assert _normalize_host(value) == expected
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        "",
+        "   ",
+        "http://maro.local",
+        "https://192.168.1.50",
+        "maro.local:443",
+        "192.168.1.50:443",
+        "maro.local/path",
+        "user@maro.local",
+        "maro local",
+        "maro_local",
+        "-maro.local",
+        "maro-.local",
+        "maro..local",
+        ".maro.local",
+        "a" * 64 + ".local",
+        ".".join(["a" * 60] * 5),
+        "[maro.local]",
+    ],
+)
+def test_normalize_host_rejects(value: str) -> None:
+    """URLs, ports, paths and malformed names are rejected."""
+    with pytest.raises(ValueError):
+        _normalize_host(value)
+
+
+async def test_user_flow_invalid_host(hass: HomeAssistant) -> None:
+    """A URL instead of an address shows an error on the host field."""
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": SOURCE_USER}
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_HOST: "https://192.168.1.50"}
+    )
+    assert result["type"] is FlowResultType.FORM
+    assert result["step_id"] == "user"
+    assert result["errors"] == {CONF_HOST: "invalid_host"}

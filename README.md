@@ -152,7 +152,9 @@ If **MARO Community** does not show up under *Add integration* afterwards, reloa
 
 1. On the machine, open *SYSTEM DATA → SYSTEM INFO → API Token* and note the token.
 2. In Home Assistant, go to *Settings → Devices & services → Add integration → MARO Community*.
-3. Enter the machine's IP address.
+3. Enter the machine's IP address or host name, e.g. `192.168.1.50` or `maro.local` (mDNS/Avahi names work if Home Assistant can resolve them).
+   You find it in *SYSTEM DATA → SYSTEM INFO → API Token*, together with the token.
+   Enter only the address, without `http://`, `https://`, a port or a path.
 4. Home Assistant checks the machine's certificate.
    If it is the certificate built into the integration, it asks for the token right away: enter it and you are done.
    Otherwise it shows the certificate (subject, issuer, validity and SHA-256 fingerprint).
@@ -217,7 +219,7 @@ Saving reloads the integration, so the changes apply right away, without restart
 
 ## Changing the address or the token
 
-- **New IP address:** *Settings → Devices & services → MARO Community → ⋮ → Reconfigure*.
+- **New IP address or host name:** *Settings → Devices & services → MARO Community → ⋮ → Reconfigure*.
   Leave the token empty to keep it.
 - **New token or certificate:** Home Assistant asks you to re-authenticate automatically.
 

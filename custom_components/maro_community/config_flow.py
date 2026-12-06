@@ -10,6 +10,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from contextlib import suppress
 from ipaddress import ip_address
+import re
 from typing import Any
 
 import voluptuous as vol
@@ -62,6 +63,9 @@ from .tls import (
     validate_certificate,
 )
 
+_HOSTNAME_RE = re.compile(
+    r"(?!-)[a-z0-9-]{1,63}(?<!-)(\.(?!-)[a-z0-9-]{1,63}(?<!-))*"
+)
 HOST_SCHEMA = vol.Schema({vol.Required(CONF_HOST): str})
 TOKEN_SELECTOR = TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD))
 INTERVAL_SELECTOR = NumberSelector(
@@ -99,10 +103,14 @@ class MaroConfigFlow(ConfigFlow, domain=DOMAIN):
         """Ask for the machine's address."""
         errors: dict[str, str] = {}
         if user_input is not None:
-            host = _normalize_host(user_input[CONF_HOST])
-            self._async_abort_entries_match({CONF_HOST: host})
-            if not (errors := await self._async_fetch_certificate(host)):
-                return await self._async_step_trust()
+            try:
+                host = _normalize_host(user_input[CONF_HOST])
+            except ValueError:
+                errors = {CONF_HOST: "invalid_host"}
+            else:
+                self._async_abort_entries_match({CONF_HOST: host})
+                if not (errors := await self._async_fetch_certificate(host)):
+                    return await self._async_step_trust()
 
         return self._async_show_host_form("user", user_input, errors)
 
@@ -113,11 +121,15 @@ class MaroConfigFlow(ConfigFlow, domain=DOMAIN):
         entry = self._get_reconfigure_entry()
         errors: dict[str, str] = {}
         if user_input is not None:
-            host = _normalize_host(user_input[CONF_HOST])
-            if host != entry.data[CONF_HOST]:
-                self._async_abort_entries_match({CONF_HOST: host})
-            if not (errors := await self._async_fetch_certificate(host)):
-                return await self._async_step_trust()
+            try:
+                host = _normalize_host(user_input[CONF_HOST])
+            except ValueError:
+                errors = {CONF_HOST: "invalid_host"}
+            else:
+                if host != entry.data[CONF_HOST]:
+                    self._async_abort_entries_match({CONF_HOST: host})
+                if not (errors := await self._async_fetch_certificate(host)):
+                    return await self._async_step_trust()
 
         return self._async_show_host_form(
             "reconfigure", user_input or entry.data, errors
@@ -324,11 +336,17 @@ class MaroOptionsFlow(OptionsFlowWithReload):
 
 
 def _normalize_host(host: str) -> str:
-    """Return the canonical form of an address, to find duplicates."""
+    """Return the canonical form of an IP address or host name.
+
+    Raises ValueError for anything else, e.g. a URL, a port or a path.
+    """
     host = host.strip()
     with suppress(ValueError):
         return str(ip_address(host.removeprefix("[").removesuffix("]")))
-    return host.lower()
+    host = host.lower().removesuffix(".")
+    if len(host) > 253 or not _HOSTNAME_RE.fullmatch(host):
+        raise ValueError(f"Invalid host: {host}")
+    return host
 
 
 def _same_certificate(first: str, second: str) -> bool:

@@ -3,12 +3,12 @@
     "step": {
       "user": {
         "title": "Connect to your MARO espresso machine",
-        "description": "Enter the IP address of your espresso machine.",
+        "description": "Enter the IP address or host name (e.g. maro.local) of your espresso machine.",
         "data": {
           "host": "Host"
         },
         "data_description": {
-          "host": "The machine's IP address in your network, e.g. 192.168.1.50."
+          "host": "The machine's IP address or host name in your network, e.g. 192.168.1.50 or maro.local. You can find it in the machine's *SYSTEM DATA → SYSTEM INFO → API Token*, together with the token. Enter only the address, without http:// or https://."
         }
       },
       "reconfigure": {
@@ -18,7 +18,7 @@
           "host": "Host"
         },
         "data_description": {
-          "host": "The machine's IP address in your network, e.g. 192.168.1.50."
+          "host": "The machine's IP address or host name in your network, e.g. 192.168.1.50 or maro.local. You can find it in the machine's *SYSTEM DATA → SYSTEM INFO → API Token*, together with the token. Enter only the address, without http:// or https://."
         }
       },
       "reauth_confirm": {
@@ -47,6 +47,7 @@
       }
     },
     "error": {
+      "invalid_host": "Enter only an IP address or host name, without http://, https://, a port or a path.",
       "cannot_connect": "Failed to connect to the machine. Check the address and that it is switched on.",
       "invalid_auth": "The machine rejected the API token.",
       "invalid_certificate": "The machine presents a certificate that is not issued for maro-api or has expired.",
