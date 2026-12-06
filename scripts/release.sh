@@ -24,14 +24,17 @@ fi
 
 base=${current%%-*}
 IFS=. read -r major minor patch <<<"$base"
+next_patch=$((patch + 1))
+# A pre-release (X.Y.Z-beta.N) means X.Y.Z is still unreleased, so "patch" finalizes it.
+[[ "$current" == *-* ]] && next_patch=$patch
 echo "Current version: $current (latest tag: $(git describe --tags --abbrev=0 2>/dev/null || echo none))"
-echo "  1) patch -> $major.$minor.$((patch + 1))"
+echo "  1) patch -> $major.$minor.$next_patch"
 echo "  2) minor -> $major.$((minor + 1)).0"
 echo "  3) major -> $((major + 1)).0.0"
 echo "  4) custom"
 read -rp "Choose [1-4]: " choice
 case "$choice" in
-  1) new="$major.$minor.$((patch + 1))" ;;
+  1) new="$major.$minor.$next_patch" ;;
   2) new="$major.$((minor + 1)).0" ;;
   3) new="$((major + 1)).0.0" ;;
   4) read -rp "Version (without v): " new ;;
@@ -39,16 +42,26 @@ case "$choice" in
 esac
 
 if ! [[ "$new" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-(alpha|beta|rc)\.[0-9]+)?$ ]]; then
-  echo "'$new' is not a valid X.Y.Z or X.Y.Z-beta.N version." >&2
+  echo "'$new' is not a valid X.Y.Z or X.Y.Z-(alpha|beta|rc).N version." >&2
   exit 1
 fi
 
 if [[ "$new" != *-* ]]; then
-  read -rp "Publish as a pre-release (beta) first? [y/N] " pre
-  if [[ "$pre" =~ ^[Yy]$ ]]; then
+  echo "Publish as a pre-release first?"
+  echo "  1) no, final release"
+  echo "  2) beta -> $new-beta.N"
+  echo "  3) rc   -> $new-rc.N"
+  read -rp "Choose [1-3, default 1]: " pre
+  case "${pre:-1}" in
+    1) stage= ;;
+    2) stage=beta ;;
+    3) stage=rc ;;
+    *) echo "Invalid choice." >&2; exit 1 ;;
+  esac
+  if [ -n "$stage" ]; then
     n=1
-    while git rev-parse -q --verify "refs/tags/v$new-beta.$n" >/dev/null; do n=$((n + 1)); done
-    new="$new-beta.$n"
+    while git rev-parse -q --verify "refs/tags/v$new-$stage.$n" >/dev/null; do n=$((n + 1)); done
+    new="$new-$stage.$n"
   fi
 fi
 
