@@ -74,6 +74,7 @@ class FakeMaro:
         ]
     )
     requests: list[tuple[str, str, str | None]] = field(default_factory=list)
+    redirects: dict[str, str] = field(default_factory=dict)
     port: int = 0
     _runner: web.AppRunner | None = None
 
@@ -85,6 +86,8 @@ class FakeMaro:
         app.router.add_post("/api/action", self._post_action)
         app.router.add_get("/api/profiles", self._get_profiles)
         app.router.add_post("/api/profiles", self._post_profiles)
+        app.router.add_get("/api/v2/status", self._get_status)
+        app.router.add_post("/api/v2/action", self._post_action)
 
         self._runner = web.AppRunner(app)
         await self._runner.setup()
@@ -114,6 +117,8 @@ class FakeMaro:
         )
         if request.headers.get("Authorization") != f"Bearer {TOKEN}":
             raise web.HTTPUnauthorized
+        if request.path in self.redirects:
+            raise web.HTTPTemporaryRedirect(self.redirects[request.path])
         return await handler(request)
 
     def _profiles(self) -> web.Response:

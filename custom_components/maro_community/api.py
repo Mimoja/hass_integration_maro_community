@@ -129,7 +129,7 @@ class MaroClient:
                     headers={"Authorization": f"Bearer {self._token}"},
                     ssl=self._ssl_context,
                     server_hostname=CERT_HOSTNAME,
-                    allow_redirects=False,
+                    allow_redirects=True,
                 ) as response,
             ):
                 if response.status == HTTPStatus.UNAUTHORIZED:

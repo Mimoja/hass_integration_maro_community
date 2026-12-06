@@ -77,6 +77,25 @@ async def test_profiles(session: aiohttp.ClientSession, maro: FakeMaro) -> None:
         await api.select_profile("9/9/9")
 
 
+async def test_follows_redirects(
+    session: aiohttp.ClientSession, maro: FakeMaro
+) -> None:
+    """Follow redirects to other endpoints, keeping the token and the body."""
+    maro.redirects = {
+        "/api/status": "/api/v2/status",
+        "/api/action": "/api/v2/action",
+    }
+    api = client(session, maro)
+    assert await api.get_status() == "sleeping"
+    assert await api.preheat() == "preheating"
+    assert maro.requests == [
+        ("GET", "/api/status", f"Bearer {TOKEN}"),
+        ("GET", "/api/v2/status", f"Bearer {TOKEN}"),
+        ("POST", "/api/action", f"Bearer {TOKEN}"),
+        ("POST", "/api/v2/action", f"Bearer {TOKEN}"),
+    ]
+
+
 async def test_errors(session: aiohttp.ClientSession, maro: FakeMaro) -> None:
     """Map error status codes to exceptions."""
     with pytest.raises(MaroAuthError):
