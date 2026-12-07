@@ -2,7 +2,7 @@
   "domain": "maro_community",
   "name": "MARO Community",
   "categories": ["appliances_cleaning.cooking"],
-  "codeowners": ["@Zaunei"],
+  "codeowners": ["@Zaunei", "@Mimoja"],
   "config_flow": true,
   "dependencies": ["frontend", "http"],
   "documentation": "https://github.com/Zaunei/hass_integration_maro_community",
