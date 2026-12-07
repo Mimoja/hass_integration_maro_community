@@ -66,22 +66,6 @@
       "wrong_machine": "This is another machine. To set it up, add it as a new device."
     }
   },
-  "options": {
-    "step": {
-      "init": {
-        "title": "Polling",
-        "description": "How often Home Assistant asks the machine, in seconds. 0 turns polling off.\n\nYour own heating and profile changes always show up immediately. Without polling, the status only updates via `homeassistant.update_entity`, and the profiles only via the *Reload profiles* button or `homeassistant.update_entity`.",
-        "data": {
-          "status_interval": "Status interval",
-          "profiles_interval": "Profile interval"
-        },
-        "data_description": {
-          "status_interval": "Status and heating. Default: 10 seconds.",
-          "profiles_interval": "The brew profiles. Default: 60 seconds. With 0, they only reload on demand."
-        }
-      }
-    }
-  },
   "entity": {
     "button": {
       "reload_profiles": {
@@ -141,8 +125,7 @@
           "preheated": "Preheated",
           "panic": "Fault",
           "shutting_down": "Shutting down",
-          "service": "Service mode",
-          "offline": "Offline"
+          "service": "Service mode"
         }
       }
     },
@@ -168,14 +151,11 @@
     "machine_busy": {
       "message": "The machine is busy (brewing, cleaning, steaming, …). Try again when it is idle."
     },
-    "machine_offline": {
-      "message": "The machine is offline. Switch it on and try again."
-    },
     "profile_not_found": {
       "message": "The machine does not know this brew profile anymore."
     },
-    "profiles_paused": {
-      "message": "The profiles are not polled while the machine does not answer."
+    "unsupported_firmware": {
+      "message": "The machine needs MARO 2.2.1 or later. Update its firmware, then reload the integration."
     },
     "reauth_required": {
       "message": "The machine no longer accepts the API token or certificate. Reconnect it in the integration settings."

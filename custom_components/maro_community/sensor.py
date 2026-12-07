@@ -6,13 +6,11 @@ from homeassistant.components.sensor import SensorDeviceClass, SensorEntity
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from .const import STATUS_OFFLINE, STATUSES
+from .const import STATUSES
 from .coordinator import MaroConfigEntry, MaroStatusCoordinator
 from .entity import MaroEntity
 
 PARALLEL_UPDATES = 0
-
-OPTIONS = [*STATUSES, STATUS_OFFLINE]
 
 
 async def async_setup_entry(
@@ -28,7 +26,7 @@ class MaroStatusSensor(MaroEntity[MaroStatusCoordinator], SensorEntity):
     """What the machine is doing."""
 
     _attr_device_class = SensorDeviceClass.ENUM
-    _attr_options = OPTIONS
+    _attr_options = STATUSES
     _attr_translation_key = "status"
 
     def __init__(self, coordinator: MaroStatusCoordinator) -> None:
@@ -39,4 +37,4 @@ class MaroStatusSensor(MaroEntity[MaroStatusCoordinator], SensorEntity):
     def native_value(self) -> str | None:
         """Return the status."""
         status = self.coordinator.data
-        return status if status in OPTIONS else None
+        return status if status in STATUSES else None

@@ -3,7 +3,9 @@ rules:
   action-setup:
     status: exempt
     comment: The integration provides no actions of its own.
-  appropriate-polling: done
+  appropriate-polling:
+    status: exempt
+    comment: Push over the machine's event stream, no polling.
   brands: done
   common-modules: done
   config-flow: done
@@ -34,7 +36,9 @@ rules:
   # Silver
   action-exceptions: done
   config-entry-unloading: done
-  docs-configuration-parameters: done
+  docs-configuration-parameters:
+    status: exempt
+    comment: No options.
   docs-installation-parameters: done
   entity-unavailable: done
   integration-owner: done

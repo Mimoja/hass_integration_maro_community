@@ -17,7 +17,7 @@
 Community Home Assistant integration for **MARO** espresso machines (**Model 1**).
 It uses the machine's local REST API, with no cloud involved, and verifies the machine's TLS certificate on every connection.
 
-It requires machine firmware **2.2.0 or newer**.
+It requires machine firmware **MARO 2.2.1 or newer**.
 Older firmware versions are not supported.
 
 The integration uses the domain `maro_community`, so it can run alongside a possible official integration.
@@ -27,8 +27,8 @@ You can add several machines; each one becomes its own device.
 
 | Entity | Type | What it does |
 | --- | --- | --- |
-| Status | Sensor | What the machine is doing: sleeping, idle, preheating, preheated, brewing, steaming, water tank empty, …, or offline. |
-| Heating | Switch | On wakes the machine and preheats it for the selected profile, off sends it to sleep. Off while the machine is offline. |
+| Status | Sensor | What the machine is doing: sleeping, idle, preheating, preheated, brewing, steaming, water tank empty, … |
+| Heating | Switch | On wakes the machine and preheats it for the selected profile, off sends it to sleep. |
 | Roaster | Select | Narrows the coffees below to the ones of this roaster. |
 | Coffee | Select | Narrows the profiles below to the ones of this coffee. |
 | Brew profile | Select | The profile the next shot brews with. Attributes show its coffee, roaster and mode. |
@@ -202,37 +202,16 @@ device_id: <the device ID>
 title: Maro Model 1 # optional, defaults to the device name
 ```
 
-## Polling
+## Updates
 
-By default, the integration polls the machine like this:
+The machine sends its status and brew profiles to Home Assistant over its event stream, so changes show up as they happen, including those made on the machine's touchscreen.
+Nothing is polled, and there is nothing to configure.
 
-| What | Default | Entities |
-| --- | --- | --- |
-| Status | every 10 seconds | Status, Heating |
-| Brew profiles | every 60 seconds | Roaster, Coffee, Brew profile |
-
-- **Brew profiles** are polled less often, because they rarely change.
-- **Selecting a profile** in Home Assistant updates the list right away, because the machine answers with the updated profiles.
-- **After editing profiles** or picking one on the machine's touchscreen, press **Reload profiles** or call `homeassistant.update_entity` on one of the selects to see the change before the next poll.
-
-**When a poll fails:**
-
-- **The machine does not answer at all**, e.g. because it is switched off at the power switch: the entities keep their last state.
-  After 2 minutes without an answer, the status becomes **Offline**.
-  That is a normal state, not an error, so the entities stay available.
-  As soon as the machine answers again, the status follows it.
-- **The machine is switched off when Home Assistant starts**: the status is **Offline** right away.
-  The brew profile is unavailable until the machine answers for the first time.
-- **The machine answers, but with an error**: the entities keep their last state for 3 failed polls in a row.
-  Only if the next poll fails as well do they become unavailable.
-- **In both cases**, the brew profiles are not polled while the status poll fails.
-  They keep their last state, or stay unavailable if their last poll failed, and are fetched again right after the next successful status poll.
-  *Reload profiles* still asks the machine at any time.
-
-**Changing the intervals:** go to *Settings → Devices & services → MARO Community → ⚙ Configure*.
-Both intervals are in seconds and have no upper limit.
-`0` turns that poll off.
-Saving reloads the integration, so the changes apply right away, without restarting Home Assistant.
+- **A machine switched off or unreachable** makes the entities unavailable after 30 seconds.
+  One that drops off the network without closing the connection takes up to 3 minutes.
+  They come back by themselves within 15 seconds once it answers again.
+- **A machine switched off when Home Assistant starts** is retried until it answers.
+- **Reload profiles** fetches the brew profiles on demand.
 
 ## Changing the address or the token
 
@@ -242,7 +221,7 @@ Saving reloads the integration, so the changes apply right away, without restart
 
 ## Supported devices
 
-- MARO Model 1
+- MARO Model 1, with MARO 2.2.1 or later
 
 Home Assistant talks to the machine over the local network only; no cloud account is needed.
 
@@ -326,15 +305,14 @@ Use the entities above with the standard ones, e.g. `switch.turn_on` and `select
 ## Known limitations
 
 - Profiles cannot be created or edited from Home Assistant, only selected.
-- Changes made on the machine show up with the next poll, see [Polling](#polling).
-- A machine that is switched off at the power switch shows as **Offline** after 2 minutes.
+- A machine that is switched off shows as unavailable, not as off, see [Updates](#updates).
 
 ## Troubleshooting
 
 - **Cannot connect:** make sure the machine is switched on and reachable from Home Assistant, and enter only the address, without `http://` or a port.
 - **The machine rejected the API token:** copy it again from *SYSTEM DATA → SYSTEM INFO → API Token*.
 - **The certificate changed:** this happens after a firmware update or a reset. Home Assistant asks you to re-authenticate; only confirm if you expect it, and compare the fingerprint as described in [Debug](#debug).
-- **Entities are unavailable:** see [Polling](#polling) for when that happens.
+- **Entities are unavailable:** the machine does not answer, see [Updates](#updates).
 - **Debug logs:** add `custom_components.maro_community: debug` under `logger:` in `configuration.yaml`, or enable debug logging on the integration page. You can download diagnostics from the device page.
 
 ## Removing the integration

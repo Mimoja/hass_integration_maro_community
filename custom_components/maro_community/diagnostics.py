@@ -35,6 +35,7 @@ async def async_get_config_entry_diagnostics(
             "fingerprint": info.fingerprint,
             "dns_names": info.dns_names,
         },
+        "connected": runtime.listener.connected,
         "status": runtime.status.data,
         "profiles": asdict(runtime.profiles.data) if runtime.profiles.data else None,
     }

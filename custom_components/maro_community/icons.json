@@ -36,8 +36,7 @@
           "preheated": "mdi:thermometer-check",
           "panic": "mdi:alert-octagon",
           "shutting_down": "mdi:power",
-          "service": "mdi:wrench",
-          "offline": "mdi:power-plug-off"
+          "service": "mdi:wrench"
         }
       }
     },

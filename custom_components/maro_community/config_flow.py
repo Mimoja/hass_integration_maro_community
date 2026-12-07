@@ -31,18 +31,12 @@ import voluptuous as vol
 from homeassistant.config_entries import (
     SOURCE_REAUTH,
     SOURCE_RECONFIGURE,
-    ConfigEntry,
     ConfigFlow,
     ConfigFlowResult,
-    OptionsFlowWithReload,
 )
 from homeassistant.const import CONF_HOST, CONF_TOKEN
-from homeassistant.core import callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import (
-    NumberSelector,
-    NumberSelectorConfig,
-    NumberSelectorMode,
     TextSelector,
     TextSelectorConfig,
     TextSelectorType,
@@ -53,11 +47,7 @@ from .const import (
     CERT_HOSTNAME,
     CONF_CERTIFICATE,
     CONF_MODEL,
-    CONF_PROFILES_INTERVAL,
-    CONF_STATUS_INTERVAL,
     DEFAULT_MODEL,
-    DEFAULT_PROFILES_INTERVAL,
-    DEFAULT_STATUS_INTERVAL,
     DOMAIN,
     LOGGER,
     MANUFACTURER,
@@ -67,29 +57,12 @@ from .const import (
 _HOSTNAME_RE = re.compile(r"(?!-)[a-z0-9-]{1,63}(?<!-)(\.(?!-)[a-z0-9-]{1,63}(?<!-))*")
 HOST_SCHEMA = vol.Schema({vol.Required(CONF_HOST): str})
 TOKEN_SELECTOR = TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD))
-INTERVAL_SELECTOR = NumberSelector(
-    NumberSelectorConfig(
-        min=0, step=1, mode=NumberSelectorMode.BOX, unit_of_measurement="s"
-    )
-)
-OPTIONS_SCHEMA = vol.Schema(
-    {
-        vol.Required(CONF_STATUS_INTERVAL): INTERVAL_SELECTOR,
-        vol.Required(CONF_PROFILES_INTERVAL): INTERVAL_SELECTOR,
-    }
-)
 
 
 class MaroConfigFlow(ConfigFlow, domain=DOMAIN):
     """Set up a MARO espresso machine."""
 
     VERSION = 1
-
-    @staticmethod
-    @callback
-    def async_get_options_flow(config_entry: ConfigEntry) -> MaroOptionsFlow:
-        """Return the options flow."""
-        return MaroOptionsFlow()
 
     def __init__(self) -> None:
         """Initialize the flow."""
@@ -357,31 +330,6 @@ class MaroConfigFlow(ConfigFlow, domain=DOMAIN):
             return {"base": "cannot_connect"}
         self._machine_id = info.id.lower()
         return {}
-
-
-class MaroOptionsFlow(OptionsFlowWithReload):
-    """Change the polling intervals; the entry reloads with them."""
-
-    async def async_step_init(
-        self, user_input: dict[str, Any] | None = None
-    ) -> ConfigFlowResult:
-        """Ask for the polling intervals in seconds; 0 disables polling."""
-        if user_input is not None:
-            return self.async_create_entry(
-                data={key: int(value) for key, value in user_input.items()}
-            )
-
-        return self.async_show_form(
-            step_id="init",
-            data_schema=self.add_suggested_values_to_schema(
-                OPTIONS_SCHEMA,  # type: ignore[arg-type]
-                {
-                    CONF_STATUS_INTERVAL: DEFAULT_STATUS_INTERVAL,
-                    CONF_PROFILES_INTERVAL: DEFAULT_PROFILES_INTERVAL,
-                    **self.config_entry.options,
-                },
-            ),
-        )
 
 
 def _normalize_host(host: str) -> str:

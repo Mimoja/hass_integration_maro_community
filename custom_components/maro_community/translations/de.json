@@ -66,22 +66,6 @@
       "wrong_machine": "Das ist eine andere Maschine. Um sie einzurichten, füge sie als neues Gerät hinzu."
     }
   },
-  "options": {
-    "step": {
-      "init": {
-        "title": "Abfrage",
-        "description": "Wie oft Home Assistant die Maschine abfragt, in Sekunden. 0 schaltet die Abfrage ab.\n\nEigene Heizungs- und Profiländerungen erscheinen immer sofort. Ohne Abfrage aktualisiert sich der Status nur über `homeassistant.update_entity`, die Profile nur über die Taste *Profile neu laden* oder `homeassistant.update_entity`.",
-        "data": {
-          "status_interval": "Status-Intervall",
-          "profiles_interval": "Profil-Intervall"
-        },
-        "data_description": {
-          "status_interval": "Status und Heizung. Standard: 10 Sekunden.",
-          "profiles_interval": "Die Brühprofile. Standard: 60 Sekunden. Mit 0 werden sie nur auf Wunsch neu geladen."
-        }
-      }
-    }
-  },
   "entity": {
     "button": {
       "reload_profiles": {
@@ -141,8 +125,7 @@
           "preheated": "Vorgeheizt",
           "panic": "Störung",
           "shutting_down": "Fährt herunter",
-          "service": "Servicemodus",
-          "offline": "Offline"
+          "service": "Servicemodus"
         }
       }
     },
@@ -168,14 +151,11 @@
     "machine_busy": {
       "message": "Die Maschine ist beschäftigt (Brühen, Reinigen, Dampf, …). Versuche es erneut, wenn sie bereit ist."
     },
-    "machine_offline": {
-      "message": "Die Maschine ist offline. Schalte sie ein und versuche es erneut."
-    },
     "profile_not_found": {
       "message": "Die Maschine kennt dieses Brühprofil nicht mehr."
     },
-    "profiles_paused": {
-      "message": "Die Profile werden nicht abgefragt, solange die Maschine nicht antwortet."
+    "unsupported_firmware": {
+      "message": "Die Maschine braucht MARO 2.2.1 oder neuer. Aktualisiere ihre Firmware und lade dann die Integration neu."
     },
     "reauth_required": {
       "message": "Die Maschine akzeptiert den API-Token oder das Zertifikat nicht mehr. Verbinde sie in den Integrationseinstellungen neu."

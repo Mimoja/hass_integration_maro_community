@@ -19,6 +19,7 @@ from homeassistant.util import dt as dt_util
 from .const import CARD_URL, CONF_CERTIFICATE, DOMAIN
 from .coordinator import (
     MaroConfigEntry,
+    MaroEventListener,
     MaroProfilesCoordinator,
     MaroRuntimeData,
     MaroStatusCoordinator,
@@ -60,13 +61,18 @@ async def async_setup_entry(hass: HomeAssistant, entry: MaroConfigEntry) -> bool
         session=async_get_clientsession(hass),
         fingerprint=certificate_info(entry.data[CONF_CERTIFICATE]).fingerprint,
     )
+    status = MaroStatusCoordinator(hass, entry, client)
     profiles = MaroProfilesCoordinator(hass, entry, client)
-    status = MaroStatusCoordinator(hass, entry, client, profiles)
     await status.async_config_entry_first_refresh()
     await profiles.async_config_entry_first_refresh()
-    entry.runtime_data = MaroRuntimeData(client, status, profiles)
+    listener = MaroEventListener(hass, entry, status, profiles)
+    entry.runtime_data = MaroRuntimeData(client, status, profiles, listener)
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    # Cancelled when the entry unloads.
+    entry.async_create_background_task(
+        hass, listener.async_run(), f"{DOMAIN} events of {entry.title}"
+    )
     return True
 
 

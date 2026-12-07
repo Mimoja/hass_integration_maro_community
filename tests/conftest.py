@@ -16,6 +16,7 @@ from custom_components.maro_community.const import (
     DOMAIN,
     MODEL_1,
 )
+from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import CONF_HOST, CONF_TOKEN
 from homeassistant.core import HomeAssistant
 
@@ -26,6 +27,13 @@ from .fake_maro import TOKEN, FakeMaro, server_ssl_context
 @pytest.fixture(autouse=True)
 def auto_enable_custom_integrations(enable_custom_integrations: None) -> None:
     """Enable loading the integration."""
+
+
+@pytest.fixture(autouse=True)
+def fast_reconnect() -> Generator[None]:
+    """Reconnect to the event stream without waiting seconds."""
+    with patch("custom_components.maro_community.coordinator.RECONNECT_DELAY", 0.01):
+        yield
 
 
 @pytest.fixture(autouse=True)
@@ -98,3 +106,15 @@ def config_entry(certificate: ServerCertificate) -> MockConfigEntry:
             CONF_MODEL: MODEL_1,
         },
     )
+
+
+@pytest.fixture
+async def setup_entry(
+    hass: HomeAssistant, maro: FakeMaro, maro_port: int, config_entry: MockConfigEntry
+) -> MockConfigEntry:
+    """Set up the integration with the fake machine."""
+    config_entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(config_entry.entry_id)
+    await hass.async_block_till_done()
+    assert config_entry.state is ConfigEntryState.LOADED
+    return config_entry
